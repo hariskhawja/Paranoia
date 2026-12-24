@@ -19,24 +19,66 @@ export const feed: Lesson[] = [
   {
     id: "parse",
     title: "Bounded integer parsing",
-    minutes: 8,
+    minutes: 9,
     summary:
       "Decode a price field directly from a packet and reject malformed input without exceptions.",
-    concept:
-      "A feed already expressed in integer ticks needs no floating-point conversion. Work directly on the view of the field. std::from_chars takes a half-open range and reports an error code and a pointer to the first unconsumed byte. A valid numeric prefix can still leave junk in the field.",
-    example: `std::string_view field = "125X";
+    intro:
+      "A packet says `MSFT|125X|50`. The price field is supposed to contain a whole number of ticks. If your parser accepts the first three digits, the trading system gets a plausible price from a malformed message. Let’s make that failure visible.",
+    sections: [
+      {
+        id: "range",
+        title: "Ask two questions about the result",
+        blocks: [
+          "`std::from_chars` from `<charconv>` reads between two pointers. The first points at the first byte to consider and the second points one past the last. The parser stops at that boundary even if more digits follow in the underlying packet. No terminating zero is required.",
+          {
+            code: `std::string_view field = "125X";
 unsigned value = 0;
 auto end = field.data() + field.size();
 auto result = std::from_chars(field.data(), end, value);
 // result.ec == std::errc{}
 // value == 125, but result.ptr points to 'X'`,
-    mechanism:
-      "Integer from_chars skips no whitespace and accepts no leading plus sign. For an unsigned target a minus sign is also invalid. Overflow reports result_out_of_range. Parsing into a temporary lets you leave the caller's previous price untouched even when conversion succeeds on a prefix. Check the pointer and the error code before committing.",
+          },
+          "Read `result.ec` first. The value `std::errc{}` means conversion succeeded. Next inspect `result.ptr`, the first byte the parser did not consume. In the example it points three bytes into a four-byte range, so this price must be rejected.",
+          "There’s a second trap. `4294967296` is one larger than the maximum `std::uint32_t`. The parser can reach the end of those digits and still report `std::errc::result_out_of_range`. Both checks matter.",
+        ],
+      },
+      {
+        id: "syntax",
+        title: "Decide which spellings the feed allows",
+        blocks: [
+          "Base 10 is the integer overload’s default. Leading zeros are decimal digits, so `0007` gives seven. The parser skips no leading whitespace and accepts no leading plus sign. An unsigned destination also rules out a minus sign.",
+          "If no characters match, `ec` is `std::errc::invalid_argument` and `ptr` equals the start. If the field starts with digits followed by a space or decimal point, the prefix can succeed. A strict field parser rejects either case.",
+          {
+            predict:
+              "What happens if the buffer holds 1259 but the view covers the first three characters?",
+            explanation:
+              "The end pointer sits just before 9. The parser consumes the entire supplied range, so 125 is valid for that view.",
+          },
+        ],
+      },
+      {
+        id: "commit",
+        title: "Protect the last good price",
+        blocks: [
+          "Suppose the output variable holds 91 from the last valid packet. Passing it directly into `from_chars` for `125X` overwrites it with 125 before you even get to check the suffix. Returning false afterward leaves the caller with bad data.",
+          {
+            code: `std::uint32_t candidate{};
+auto result = std::from_chars(first, last, candidate);
+
+if (result.ec == std::errc{} && result.ptr == last) {
+    price = candidate;
+}`,
+          },
+          "Keep the temporary on the stack. Reject an empty field up front and assign to the caller’s output only after both checks succeed. This requires no allocation and preserves the last known price on every rejection.",
+        ],
+      },
+    ],
     experiment:
       "Generate alternating valid and malformed fields. Compare this approach with constructing a temporary string and parsing it. Check equal acceptance rules and outputs before timing. Separate valid data from an error-heavy workload.",
     quiz: [
       q(
-        "What must hold for complete consumption of a nonempty decimal field?",
+        "range",
+        "When has std::from_chars successfully parsed an entire nonempty decimal field?",
         [
           "Only a nonzero result",
           "No error and ptr equals end",
@@ -47,12 +89,14 @@ auto result = std::from_chars(field.data(), end, value);
         "Overflow can consume all digits, and a successful prefix conversion can leave trailing characters.",
       ),
       q(
+        "syntax",
         "Which input succeeds as a complete base-10 unsigned integer?",
         ["+15", " 15", "15.0", "0015"],
         3,
         "Leading zeros are ordinary decimal digits here. Whitespace and a leading plus are not consumed.",
       ),
       q(
+        "commit",
         "Why parse a price with std::from_chars into a temporary before checking that it consumed the entire field?",
         [
           "To permit partial input",
@@ -123,20 +167,66 @@ auto result = std::from_chars(field.data(), end, value);
     minutes: 12,
     summary:
       "Maintain the highest populated price in a bounded book as updates and cancellations arrive.",
-    concept:
-      "Imagine 64 adjacent bid prices numbered 0 through 63, each storing an aggregate quantity. Scanning from the top can inspect 64 empty entries after a cancellation. Keep one occupancy bit per price. The highest set bit identifies the best bid. This trades extra work on writes for a bounded lookup over a single word.",
-    example: `std::uint64_t occupied = 0;
+    intro:
+      "A bid is an offer to buy. The best bid is the highest price that still has a buyer. Suppose an order book covers 64 consecutive prices, with level 0 the cheapest. When the highest bid disappears, how can we find its successor without scanning every empty level?",
+    sections: [
+      {
+        id: "mask",
+        title: "Build a one-bit mask for a level",
+        blocks: [
+          "Keep the actual quantities in an array. In a separate unsigned 64-bit integer, use bit `i` to record whether `quantity[i]` is nonzero. Bit 0 is the least significant bit. Moving a single 1 left by three places gives `0b1000`, the mask for level 3.",
+          {
+            code: `unsigned level = 40;
+auto bit = std::uint64_t{1} << level;`,
+          },
+          "On our target `1u` has 32 bits. Shifting that by 40 has undefined behavior, even if you later convert the result to 64 bits. Start with a 64-bit operand and reject `level >= 64` before either shifting or indexing the array.",
+        ],
+      },
+      {
+        id: "update",
+        title: "Apply an update twice",
+        blocks: [
+          "A message gives the new total quantity at a level. It can repeat a previous message. Setting the same total twice should leave exactly the same state. This property is called idempotence.",
+          {
+            code: `// Start with level 1 occupied. Update level 3.
+unsigned bits = 0b0010;
+unsigned mask = 0b1000;
+bits |= mask;   // 1010
+bits |= mask;   // 1010 again
+bits &= ~mask;  // 0010 after cancellation`,
+          },
+          "OR with the mask turns the chosen bit on. Complementing the mask puts a zero at that position and ones everywhere else, so AND clears only that bit. Update the quantity itself as well.",
+          {
+            predict:
+              "Why would bits ^= mask fail on a repeated nonzero update?",
+            explanation:
+              "XOR flips the chosen bit every time. The first update sets it, the second clears it, and the bitmap now contradicts the positive quantity.",
+          },
+        ],
+      },
+      {
+        id: "best",
+        title: "Turn leading zeros into the best price",
+        blocks: [
+          "`std::countl_zero` from `<bit>` counts consecutive zero bits from the most significant end of an unsigned integer. If level 40 is highest, bits 63 through 41 are empty. That is 23 leading zeros.",
+          {
+            code: `std::uint64_t occupied = 0;
 occupied |= std::uint64_t{1} << 3;
 occupied |= std::uint64_t{1} << 40;
 
 int best = 63 - std::countl_zero(occupied);
 // best == 40`,
-    mechanism:
-      "After each update, bit i must equal (quantity[i] != 0). OR sets a bit and AND with its complement clears it. XOR toggles and fails on repeated updates. With a 64-bit input std::countl_zero(0) returns 64, so the signed expression 63 − 64 yields the empty sentinel −1. Using a 64-bit left operand matters before shifting by 32 or more.",
+          },
+          "For a 64-bit zero the count is 64. Both the literal `63` and the return value of `std::countl_zero` have type `int`, so the subtraction gives −1, the empty-book result. Using `63u` would make the subtraction unsigned.",
+          "Cancel level 40 and only level 3 remains. The leading zero count becomes 60 and the lookup returns 3. This saves a scan at the cost of maintaining one extra word on every update. The fixed 64-level window is what makes that trade possible.",
+        ],
+      },
+    ],
     experiment:
       "Replay sparse and dense books with different ratios of updates to lookups. Compare against a backwards scan for correctness after each event. Then measure the latency distribution for each workload. A bitmap for one 64-level window does not handle an unbounded price range.",
     quiz: [
       q(
+        "update",
         "What happens when the same nonzero size is set twice using XOR to mark occupancy?",
         [
           "The bit can become incorrectly clear",
@@ -148,6 +238,7 @@ int best = 63 - std::countl_zero(occupied);
         "XOR toggles the bit on every write. Repeated assignments should be idempotent.",
       ),
       q(
+        "mask",
         "Which expression safely constructs the bit for level 63 on this target?",
         [
           "1 << 63",
@@ -159,6 +250,7 @@ int best = 63 - std::countl_zero(occupied);
         "The left operand needs sufficient width before the shift. A cast afterward cannot repair an invalid shift count.",
       ),
       q(
+        "best",
         "What does std::countl_zero(std::uint64_t{0}) return?",
         ["−1", "64", "0", "Undefined"],
         1,

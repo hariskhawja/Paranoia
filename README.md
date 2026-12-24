@@ -32,7 +32,7 @@ Local mode listens only on 127.0.0.1. Keep `instance/` private. It includes a pl
 For a mixed practice session, open **Quizzes → General quiz**. Each round draws one question from every module, shuffles the questions and answer choices, and saves your place. Six rounds cover all 66 current questions. Review missed answers and their lesson links at the end. General quiz scores stay separate from lesson completion.
 
 1. Start with struct padding. Predict the byte offsets before moving the price field.
-2. Check all three answers. Correct every question in a single attempt to earn the quiz step. You can restart the quiz or revisit any lesson.
+2. Try each prediction before opening the explanation. After answering a quiz question, expand **Review** to reread the relevant section in place. Correct every question in a single attempt to earn the quiz step.
 3. Implement the drill and run tests. Open the hint, test cases or reference solution when needed. Passing earns the drill step. Review the code for complexity, allocations and lifetime rules separately.
 4. Compare with a native build. The browser runs Clang in a worker targeting wasm32-wasi. The first run downloads about 29 MB from this app. The worker times out after 60 seconds. WebAssembly results do not establish native CPU timings or multithreaded correctness.
 
@@ -99,7 +99,8 @@ Production starts with a fresh database unless you migrate it. To move local pro
 ## Develop and verify
 
 - After building `paranoia:local`, run `.venv\Scripts\python.exe scripts/docker_test.py`. It creates a disposable container and anonymous volume on a loopback-only port, simulates the proxy headers, checks the owner session and progress across a restart, then removes the test resources. Add `--postgres` to test the Render configuration with a temporary PostgreSQL 15 container on an isolated Docker network. Neither test configures HTTPS or a public domain.
-- `src/course/` holds typed data, explanations, test predicates and reference solutions. Keep lesson IDs stable. Register new lessons in the relevant module.
+- `src/course/` holds typed lessons, questions and drills. Keep lesson IDs and the order of existing questions and choices stable for saved progress. Register new lessons in the relevant module.
+- Teach each assessed concept with a worked example before asking about it. Point each question’s `topic` to the section that explains the answer. Check that a reader can rule out the other choices using the lesson. The test suite checks the links, while this last step needs human review.
 - `src/Study.tsx`, `src/Drill.tsx` and `src/compiler.ts` implement the lesson, editor and isolated compiler. `src/progress.ts` handles saving. `app.py` owns sign-in, authorization and persistence.
 - Run `npm.cmd test` with the Python virtual environment activated. It checks the course with Clang and the server using Flask's test client. Run `.venv\Scripts\python.exe scripts/browser_test.py` after building for an end-to-end check with installed Chrome and a temporary database.
 - For new content, AI can propose small variations of missed questions or an alternate exercise. Review language rules, distinguish ABI assumptions from portable guarantees, then verify starter failures and solution passes. The app has no runtime AI dependency and sends no code to an AI provider.

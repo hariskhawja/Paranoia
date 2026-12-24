@@ -4,32 +4,86 @@ export const templates: Lesson[] = [
   {
     id: "forward",
     title: "Perfect forwarding",
-    minutes: 8,
+    minutes: 9,
     summary: "Preserve overload selection through a generic wrapper.",
-    concept:
-      "When T is deduced for a parameter T&&, an lvalue of type Widget deduces T as Widget&. Reference collapsing makes Widget& && into Widget&. An rvalue deduces T as Widget, making the parameter Widget&&. A named parameter is still an lvalue inside the function.",
-    example: `template<class T>
-decltype(auto) relay(T&& value) {
-    return handle(std::forward<T>(value));
+    intro:
+      "A logging wrapper calls a function that has separate overloads for a mutable object, a read-only object and a disposable temporary. Adding the wrapper silently changes which overload runs. To fix it, trace two steps separately. What type did the compiler deduce, and what expression reached the next call?",
+    sections: [
+      {
+        id: "deduce",
+        title: "Track what the caller passed",
+        blocks: [
+          {
+            code: `int route(int&)       { return 1; }
+int route(const int&) { return 2; }
+int route(int&&)      { return 3; }
+
+int n = 4;
+const int c = 5;
+route(n);  // 1
+route(c);  // 2
+route(6);  // 3`,
+          },
+          "A parameter `T&&` where `T` is a deduced, unqualified template parameter is a forwarding reference. When the argument is an lvalue, deduction remembers that fact inside `T`. For `n`, T becomes `int&`. For `c`, T becomes `const int&`. For the temporary `6`, T becomes `int`. A fixed `int&&` parameter has no such deduction step.",
+        ],
+      },
+      {
+        id: "collapse",
+        title: "Substitute the deduced type",
+        blocks: [
+          "Substituting `T = int&` into `T&&` combines two references. C++ resolves the combination through reference collapsing. If either reference is an lvalue reference, the result is an lvalue reference. Two rvalue references collapse to an rvalue reference.",
+          {
+            code: `using L = int&;
+using R = int&&;
+using A = L&&; // int&
+using B = R&;  // int&
+using C = R&&; // int&&`,
+          },
+          "The aliases demonstrate the rule without writing a forbidden reference-to-reference declaration directly. The same rule applies to a class such as `Widget`.",
+        ],
+      },
+      {
+        id: "restore",
+        title: "Restore the original category at the call",
+        blocks: [
+          {
+            code: `#include <utility>
+
+template<class T>
+int logged(T&& x) {
+    return route(std::forward<T>(x));
 }`,
-    mechanism:
-      "std::forward<T> casts according to the original deduction. std::move would also treat a caller’s lvalue as expendable. decltype(auto) deduces the exact return type, including a reference. Preserving a reference does not extend the target’s lifetime.",
+          },
+          "Inside `logged`, `x` is a named variable. The expression `x` is an lvalue even if its declared type is `int&&`. Plain `route(x)` therefore loses the temporary case. `std::move(x)` has the opposite problem. It also treats the caller’s mutable lvalue as expendable.",
+          {
+            predict:
+              "Which overload does logged(6) reach if you remove std::forward and use route(x)?",
+            explanation:
+              "It calls route(int&) and returns 1. The named x is a mutable lvalue. Forwarding with T = int restores int&& and selects overload 3.",
+          },
+          "`std::forward<T>(x)` casts according to the deduced T. When T is `int&`, collapsing keeps the lvalue. In a generic wrapper, `decltype(auto)` can also preserve a reference returned by the callee. You still need a live object behind that reference.",
+        ],
+      },
+    ],
     experiment:
       "Write three handle overloads for int&, const int& and int&&. Compare plain value, move and forward inside the wrapper. Check both selected overloads and the deduced return type.",
     quiz: [
       q(
+        "deduce",
         "For template<class T> void f(T&&), what is T when passed an int lvalue?",
         ["int", "int&&", "int&", "const int"],
         2,
         "The forwarding-reference deduction rule preserves the lvalue reference.",
       ),
       q(
+        "collapse",
         "What is the collapsed type of Widget& && via an alias?",
         ["Widget&", "Widget&&", "Widget", "Ill-formed in an alias"],
         0,
         "An lvalue reference wins a collapse. Only two rvalue references produce an rvalue reference.",
       ),
       q(
+        "restore",
         "Which spelling forwards with the original value category?",
         [
           "value",
@@ -77,23 +131,69 @@ int relay(T&& value) {
   {
     id: "constexpr",
     title: "Concepts & constant evaluation",
-    minutes: 8,
+    minutes: 9,
     summary:
       "Reject invalid types at compile time and express a bit-level invariant.",
-    concept:
-      "Concepts constrain the candidates considered during overload resolution. std::unsigned_integral includes bool, which is often undesirable for a capacity. Add a second constraint when the mathematical rule excludes a type.",
-    example: `template<std::unsigned_integral T>
+    intro:
+      "A ring buffer that uses a mask needs a positive power-of-two capacity. There are two different mistakes to catch. Passing a floating-point value is a type error. Passing 12u is a valid type with an unsuitable value. Put those checks in different places.",
+    sections: [
+      {
+        id: "constraints",
+        title: "Reject unsuitable types before the call",
+        blocks: [
+          "A concept is a compile-time predicate. Using it on a template parameter restricts which arguments can select that overload. The concept `std::unsigned_integral` accepts integral types for which the signed-integral concept is false. That surprisingly includes `bool`.",
+          {
+            code: `#include <concepts>
+
+template<std::unsigned_integral T>
     requires (!std::same_as<T, bool>)
-constexpr T low_bit(T value) {
-    return value & (T{0} - value);
+constexpr bool positive(T n) {
+    return n > 0;
 }`,
-    mechanism:
-      "A constexpr function can execute at runtime. A static_assert requires a constant expression, so it exercises compile-time evaluation. consteval makes an ordinary potentially evaluated call an immediate invocation in typical use. A power of two has one set bit. Subtracting one clears that bit and sets every lower bit.",
+          },
+          "Read the second line as an extra condition. `std::same_as<T, bool>` is true exactly for bool here. The exclamation mark excludes it. `positive(4u)` is viable. `positive(4)`, `positive(true)` and `positive(4.0)` have no matching overload. Returning false inside the function would still allow those calls to compile.",
+        ],
+      },
+      {
+        id: "compile",
+        title: "Know when evaluation must happen",
+        blocks: [
+          {
+            code: `static_assert(positive(4u)); // checked during compilation
+
+bool inspect(unsigned input) {
+    return positive(input);  // runtime input is fine
+}`,
+          },
+          "`constexpr` permits constant evaluation. It also allows a normal call on runtime data. A `static_assert` condition must be a constant expression and must evaluate to true for compilation to succeed. Declaring a variable `const` only prevents later modification. Its initial value can still come from a network packet.",
+        ],
+      },
+      {
+        id: "bits",
+        title: "Prove the one-bit test",
+        blocks: [
+          "Write 12 as `1100` in binary. Subtracting one borrows across the trailing zeros, giving `1011`. Bitwise AND keeps a bit only if both operands have it. The result `1000` has lost the lowest set bit. Higher set bits survive.",
+          {
+            code: `// 12: 1100 & 1011 = 1000
+//  8: 1000 & 0111 = 0000
+//  1: 0001 & 0000 = 0000`,
+          },
+          {
+            predict:
+              "Why does checking only (n & (n - 1)) == 0 accidentally accept zero?",
+            explanation:
+              "Every bit in zero is clear, so AND with any value yields zero. Check n != 0 explicitly.",
+          },
+          "A positive power of two has exactly one set bit. Clearing that bit leaves zero. In the drill combine this value test with the type constraint, then check both a constant call and an ordinary runtime call.",
+        ],
+      },
+    ],
     experiment:
       "Compare static_assert with a call on a value read from input. Inspect optimized assembly for the runtime case before assuming the expression compiles to one instruction.",
     quiz: [
       q(
-        "Which call must be usable as a constant expression?",
+        "compile",
+        "Which context requires constant evaluation?",
         [
           "Every constexpr function call",
           "A condition inside static_assert",
@@ -104,12 +204,14 @@ constexpr T low_bit(T value) {
         "constexpr makes constant evaluation possible. static_assert demands it.",
       ),
       q(
-        "Which extra type satisfies std::unsigned_integral?",
+        "constraints",
+        "Which of these types satisfies std::unsigned_integral?",
         ["double", "void", "bool", "int&"],
         2,
         "bool is integral and is not a signed integral type.",
       ),
       q(
+        "bits",
         "For nonzero unsigned x, what does x & (x - 1) clear?",
         [
           "The lowest set bit",

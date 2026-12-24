@@ -667,6 +667,59 @@ article p {
 .reading h2 {
   margin-top: 32px;
 }
+.reading,
+.review {
+  overflow-wrap: anywhere;
+}
+article p code {
+  font: 0.91em var(--mono);
+  color: #ffc09e;
+}
+.reading .cm-scroller,
+.review .cm-scroller {
+  max-height: none;
+}
+.reading .code,
+.review .code {
+  margin: 18px 0;
+}
+.review {
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.review > summary {
+  color: #ffad84;
+}
+.review[open] > summary {
+  margin-bottom: 16px;
+}
+.prediction {
+  background: #1d1b1b;
+  border: 0;
+  border-left: 3px solid var(--orange);
+  margin: 20px 0;
+  padding: 0;
+}
+.prediction summary {
+  padding: 14px 18px;
+}
+.prediction summary::marker,
+.prediction summary span {
+  color: #ffad84;
+}
+.prediction summary span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.prediction summary span::after {
+  content: "";
+  display: block;
+  height: 5px;
+}
+.prediction p {
+  margin: 0;
+  padding: 0 18px 16px;
+}
 .layout,
 .result {
   margin: 22px 0;
@@ -678,6 +731,26 @@ article p {
 .layout button {
   color: #f49366;
   font-size: 13px;
+}
+.byte-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.byte-controls button {
+  font-family: var(--mono);
+  color: #c0c1c8;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.byte-controls [aria-pressed="true"] {
+  border-color: var(--orange);
+  color: #ffad84;
+  background: #2d211d;
+}
+.view-bytes .byte {
+  flex: 1;
 }
 .bytes {
   display: flex;

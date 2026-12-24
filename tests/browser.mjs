@@ -55,6 +55,8 @@ try {
   await button("Move price first").click();
   await page.getByText("8 bytes", { exact: true }).waitFor();
   await capture("lesson");
+  await page.locator(".prediction summary").first().click();
+  await page.locator(".prediction p").first().waitFor();
   await button("Bookmark lesson").click();
   await button("Continue to quiz").click();
   if (await button("Restart quiz").isVisible())
@@ -126,6 +128,9 @@ try {
     const feedback = page.locator(".quiz [aria-live] strong");
     if ((await feedback.innerText()) === "Correct.") correct++;
     if (number === 1) {
+      await page.locator(".review > summary").click();
+      await page.locator(".review > p").first().waitFor();
+      await page.locator(".review > summary").click();
       await capture("general-mobile");
       await page.locator(".saving").waitFor({ state: "detached" });
       await page.reload();
@@ -146,6 +151,28 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await visit("progress");
   await page.getByText("4 of 66", { exact: false }).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit("views/0");
+  await button("strlen(v.data())").click();
+  await page.getByText(/^1 byte\. The C string/).waitFor();
+  await button("v.size()").click();
+  await page.getByText(/^3 bytes\. The view/).waitFor();
+  await capture("views");
+  await button("Continue to quiz").click();
+  for (const index of [2, 1, 3]) {
+    await page.locator(".options button").nth(index).click();
+    await button("Check answer").click();
+    if (index !== 3) await button("Next question").click();
+  }
+  await page.getByText("3 of 3 correct").waitFor();
+  await page.locator(".review > summary").click();
+  await page
+    .locator(".review p")
+    .getByText("std::fwrite", { exact: true })
+    .waitFor();
+  await button("strlen(v.data())").click();
+  await capture("review");
+  await page.setViewportSize({ width: 1280, height: 900 });
   await button("Sign out").click();
   await page.locator("#password").waitFor();
   assert.equal((await page.request.get(base + "/api/progress")).status(), 401);

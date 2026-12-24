@@ -11,6 +11,62 @@ test("stable unique lesson IDs", () => {
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
 });
 
+test("every quiz question links to a taught section in its own lesson", () => {
+  for (const lesson of lessons) {
+    const ids = new Set(lesson.sections.map((section) => section.id));
+    assert.equal(ids.size, lesson.sections.length, lesson.title);
+    for (const question of lesson.quiz) {
+      const section = lesson.sections.find(
+        (item) => item.id === question.topic,
+      );
+      assert.ok(section, question.prompt);
+      assert.ok(
+        section.blocks.some((block) => typeof block === "string"),
+        question.prompt,
+      );
+    }
+  }
+});
+
+function example(lessonId: string, topic: string) {
+  const lesson = lessons.find((item) => item.id === lessonId);
+  const section = lesson?.sections.find((item) => item.id === topic);
+  assert.ok(section);
+  return section.blocks
+    .flatMap((block) =>
+      typeof block === "object" && "code" in block ? [block.code] : [],
+    )
+    .join("\n");
+}
+
+test("the layout example reports the stride, alignment and offsets taught", async () => {
+  const program = [
+    example("layout", "offsets"),
+    example("layout", "queries"),
+  ].join("\n");
+  const result = await compiler.run(program);
+  assert.equal(result.exitCode, 0, result.errors.join("\n"));
+  assert.equal(
+    result.stdout,
+    "size = 12\nalignment = 4\nprice = 4\nvenue = 8\n",
+  );
+});
+
+test("the fwrite section writes three bytes including the embedded zero", async () => {
+  const program = `#include <cstdio>
+#include <cstring>
+#include <string_view>
+
+int main() {
+    std::FILE* file = stdout;
+    ${example("views", "counted")}
+    return written == 3 && std::strlen(v.data()) == 1 ? 0 : 1;
+}`;
+  const result = await compiler.run(program);
+  assert.equal(result.exitCode, 0, result.errors.join("\n"));
+  assert.equal(result.stdout, "A\0B");
+});
+
 test("mixed rounds cover the bank without repeating and preserve answer keys", () => {
   const seen = new Set<string>();
   let round: GeneralRound | undefined;
@@ -25,6 +81,7 @@ test("mixed rounds cover the bank without repeating and preserve answer keys", (
     assert.equal(topics.size, modules.length);
     for (const { lesson, question } of items) {
       const original = lesson.quiz.find((q) => q.prompt === question.prompt)!;
+      assert.equal(question.topic, original.topic);
       assert.equal(
         question.options[question.answer],
         original.options[original.answer],

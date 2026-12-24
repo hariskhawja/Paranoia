@@ -11,34 +11,9 @@ import type { Lesson } from "./course/model";
 import { finish, type Progress, type Update } from "./progress";
 import { Drill } from "./Drill";
 import { QuizQuestion } from "./QuizQuestion";
-import { Code } from "./Code";
+import { LessonContent } from "./LessonContent";
 
 type Props = { lesson: Lesson; data: Progress; update: Update };
-
-function Layout() {
-  const [compact, setCompact] = useState(false);
-  const bytes = compact ? "PPPPsv--" : "s---PPPPv---";
-  return (
-    <section className="layout">
-      <div className="split">
-        <strong>{bytes.length} bytes</strong>
-        <button onClick={() => setCompact(!compact)}>
-          {compact ? "Restore order" : "Move price first"}{" "}
-          <RotateCcw size={14} />
-        </button>
-      </div>
-      <div className="bytes">
-        {[...bytes].map((char, i) => (
-          <span key={i} className={"byte b" + char}>
-            {char === "-" ? "" : char}
-            <small>{i}</small>
-          </span>
-        ))}
-      </div>
-      <small>P = price · s = side · v = venue · Empty bytes are padding</small>
-    </section>
-  );
-}
 
 function Quiz({ lesson, data, update }: Props) {
   const { id, quiz } = lesson;
@@ -59,6 +34,12 @@ function Quiz({ lesson, data, update }: Props) {
   function restart() {
     saveAnswers([]);
     setIndex(0);
+    window.scrollTo(0, 0);
+  }
+
+  function nextQuestion() {
+    setIndex(index + 1);
+    window.scrollTo(0, 0);
   }
   return (
     <section className="quiz">
@@ -73,6 +54,7 @@ function Quiz({ lesson, data, update }: Props) {
       </div>
       <QuizQuestion
         key={index}
+        lesson={lesson}
         question={quiz[index]}
         answer={answers[index]}
         onCheck={(answer) => saveAnswers([...answers, answer])}
@@ -98,7 +80,7 @@ function Quiz({ lesson, data, update }: Props) {
             )}
           </div>
         ) : (
-          <button className="primary" onClick={() => setIndex(index + 1)}>
+          <button className="primary" onClick={nextQuestion}>
             Next question <ArrowRight size={17} />
           </button>
         )}
@@ -154,13 +136,7 @@ export function Study({
       </div>
       {stage === 0 ? (
         <div className="reading">
-          <p>{lesson.concept}</p>
-          <Code source={lesson.example} />
-          {id === "layout" && <Layout />}
-          <h2>How it works</h2>
-          <p>{lesson.mechanism}</p>
-          <h2>Try it locally</h2>
-          <p>{lesson.experiment}</p>
+          <LessonContent lesson={lesson} />
           <button
             className="primary"
             onClick={() => {

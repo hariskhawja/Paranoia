@@ -1,17 +1,26 @@
 import { useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import type { Question } from "./course/model";
+import type { Lesson, Question } from "./course/model";
+import { SectionBody } from "./LessonContent";
 
 type Props = {
+  lesson: Lesson;
   question: Question;
   answer?: number;
   onCheck: (selected: number) => void;
   children: ReactNode;
 };
 
-export function QuizQuestion({ question, answer, onCheck, children }: Props) {
+export function QuizQuestion({
+  lesson,
+  question,
+  answer,
+  onCheck,
+  children,
+}: Props) {
   const [selected, setSelected] = useState<number>();
   const answered = answer !== undefined;
+  const section = lesson.sections.find((item) => item.id === question.topic);
 
   function optionStyle(index: number) {
     if (!answered) return selected === index ? "selected" : "";
@@ -38,15 +47,21 @@ export function QuizQuestion({ question, answer, onCheck, children }: Props) {
         ))}
       </div>
       {answered ? (
-        <div aria-live="polite">
-          <p>
+        <>
+          <p aria-live="polite">
             <strong>
               {answer === question.answer ? "Correct." : "Incorrect."}
             </strong>{" "}
             {question.why}
           </p>
+          {section && (
+            <details className="review">
+              <summary>Review · {section.title}</summary>
+              <SectionBody section={section} />
+            </details>
+          )}
           {children}
-        </div>
+        </>
       ) : (
         <button
           className="primary"

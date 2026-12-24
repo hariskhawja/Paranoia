@@ -4,24 +4,74 @@ export const concurrency: Lesson[] = [
   {
     id: "publish",
     title: "Acquire & release ordering",
-    minutes: 9,
+    minutes: 10,
     summary:
       "Publish a payload between threads and reason about the happens-before relationship.",
-    concept:
-      "An atomic flag can coordinate access to a separate non-atomic payload. In a one-shot handoff, write the payload first, then store true with release ordering. A reader that observes that store through an acquire load can safely read the earlier payload write, assuming there are no further writers.",
-    example: `int payload = 0;
+    intro:
+      "A producer writes a price. A consumer waits for a flag and reads that price. Making the flag atomic solves one problem immediately, access to the flag itself. What makes the ordinary read of the price safe?",
+    sections: [
+      {
+        id: "handoff",
+        title: "Trace four operations in order",
+        blocks: [
+          {
+            code: `#include <atomic>
+
+int price = 0;
 std::atomic<bool> ready{false};
 
-// Producer                 // Consumer
-payload = 42;               // if (ready.load(
-ready.store(true,           //     std::memory_order_acquire))
-  std::memory_order_release); //     use(payload);`,
-    mechanism:
-      "The release store synchronizes with an acquire load that reads its value. Sequencing on each thread completes the chain. Relaxed ordering on both sides only gives atomicity for the flag. It does not establish a happens-before edge for the payload. Reusing the slot requires a second protocol to prevent overwriting data still in use.",
+// One call in the producer thread
+void publish() {
+    price = 42;
+    ready.store(true, std::memory_order_release);
+}
+
+// Called by the consumer thread
+int try_read() {
+    if (!ready.load(std::memory_order_acquire)) {
+        return -1;
+    }
+    return price;
+}`,
+          },
+          "Assume only one publication and no later writes. First, the producer writes 42 before its release store. Second, an acquire load that reads true from that store synchronizes with it. Finally, the consumer reads the price after that load.",
+          "Those three relationships form a chain from the write to the read. C++ calls the resulting ordering happens-before. A load that sees false has no such guarantee, which is why that path returns without touching the price.",
+        ],
+      },
+      {
+        id: "relaxed",
+        title: "What a relaxed counter guarantees",
+        blocks: [
+          "Every atomic object has a modification order, a single order for modifications to that object. A relaxed atomic operation still participates in the applicable atomicity rules. For example, two threads each calling `count.fetch_add(1, std::memory_order_relaxed)` once will take a zero counter to two when both have finished.",
+          {
+            predict:
+              "Can you replace both flag operations with relaxed ordering if the flag itself is still atomic?",
+            explanation:
+              "No. The flag stays race-free, but the required ordering between the ordinary price write and read is gone. Without other synchronization, those conflicting accesses constitute a data race.",
+          },
+          "For this one-way publication the weakest sufficient store order among relaxed and release is release. Pair it with an acquire load. A release store orders the producer’s preceding work, and the matching acquire orders the consumer’s subsequent work.",
+        ],
+      },
+      {
+        id: "reuse",
+        title: "The flag only answers one question",
+        blocks: [
+          "Seeing true tells the consumer the producer finished writing. It gives the producer no information about whether the consumer finished reading. Imagine the consumer is interrupted just after its successful load. An immediate second write could race with the pending read.",
+          {
+            code: `// To reuse a single slot, the consumer can acknowledge
+// after copying the payload.
+int local = price;
+ready.store(false, std::memory_order_release);`,
+          },
+          "In a two-way protocol the producer must wait for the matching acquire observation of the empty state before writing again. Both threads must follow the protocol. The later queue lesson uses separate cursors to express these two directions.",
+        ],
+      },
+    ],
     experiment:
-      "Draw the four events as two columns and connect sequenced-before and synchronizes-with edges. Test native threaded variants under ThreadSanitizer on a supported platform. A passing run alone cannot prove correctness.",
+      "Write the four operations from publish and try_read on paper. Add the arrows in each thread, then the edge between threads. Remove the acquire and identify exactly which two accesses are now unordered. Browser tests can check the requested orders, but cannot establish this proof.",
     quiz: [
       q(
+        "handoff",
         "A producer publishes a flag once with a release store. What makes the consumer’s acquire load synchronize with it?",
         [
           "Any load of the same type",
@@ -33,6 +83,7 @@ ready.store(true,           //     std::memory_order_acquire))
         "In this one-shot example the load must observe the release store.",
       ),
       q(
+        "relaxed",
         "What does memory_order_relaxed guarantee for an atomic counter?",
         [
           "Visibility of every earlier unrelated write",
@@ -44,6 +95,7 @@ ready.store(true,           //     std::memory_order_acquire))
         "Relaxed atomic operations still participate in that atomic object’s modification order.",
       ),
       q(
+        "reuse",
         "A producer sets a ready flag to publish a non-atomic payload. Can it immediately overwrite the payload without waiting for the consumer?",
         [
           "No, the reader might still access it",
@@ -89,22 +141,55 @@ constexpr auto observe_order() {
   {
     id: "sharing",
     title: "False sharing & cache lines",
-    minutes: 7,
+    minutes: 8,
     summary:
       "Separate independent writes to limit coherence traffic between cores.",
-    concept:
-      "Two threads can update distinct counters without a C++ data race yet still interfere in hardware. If both words occupy one cache line, the coherence protocol may repeatedly transfer write permission between cores. That performance problem is false sharing.",
-    example: `struct alignas(64) Counter {
+    intro:
+      "Thread A owns a counter for buys. Thread B owns a counter for sells. Neither touches the other’s counter. Yet the program slows down when the counters sit next to each other. To explain that, look at the unit of data the hardware tracks.",
+    sections: [
+      {
+        id: "line",
+        title: "Separate variables can share one line",
+        blocks: [
+          "A CPU cache stores chunks of adjacent memory called lines. Assume 64-byte lines. Addresses 128 and 132 lie in the same line, spanning 128 through 191. On a typical cache-coherent multicore CPU, a core writing either address needs permission to modify that line.",
+          "If the writers alternate across cores, the hardware can spend time transferring write permission and invalidating other cached copies. That extra coherence traffic is false sharing. The C++ objects are distinct and can be free of data races. The interference happens because the hardware tracks a coarser range.",
+          {
+            predict:
+              "Would changing both increments to relaxed atomic operations force the counters onto separate lines?",
+            explanation:
+              "No. Relaxed changes memory ordering. It does not change either address.",
+          },
+        ],
+      },
+      {
+        id: "type",
+        title: "Align the element type",
+        blocks: [
+          {
+            code: `struct alignas(64) Counter {
     std::atomic<unsigned> value{0};
 };
 Counter counters[2];`,
-    mechanism:
-      "Alignment applies to each Counter object. Its size must support that alignment in an array. Aligning only the outer array will not separate adjacent scalar elements. A 64-byte line is a target assumption. Padding raises memory use and may harm read-mostly work.",
+          },
+          "A declaration `alignas(64) int a[2]` aligns the start of the array. With four-byte integers, the next element still sits four bytes away. The wrapper above applies the alignment requirement to each `Counter`. Because every element must be aligned, its stride is a multiple of 64.",
+          "For this small payload the target gives the type a 64-byte stride. Check both `alignof(Counter)` and `sizeof(Counter)` before assuming that result. The actual hardware line size is also a target assumption.",
+        ],
+      },
+      {
+        id: "tradeoff",
+        title: "Pay for fewer transfers with more storage",
+        blocks: [
+          "Suppose you have 1,024 four-byte counters. Packed together they occupy 4 KiB. At 64 bytes per counter they occupy 64 KiB. A reader aggregating all the results now visits far more lines, and the larger range can require more address translations.",
+          "Separate frequently written counters when measurements justify it. When a single thread owns a group of counters, keep that group together and separate it from the next thread’s group.",
+        ],
+      },
+    ],
     experiment:
       "On native hardware, pin two writers to different physical cores and compare packed counters with separated counters using relaxed increments. Inspect coherence events where supported. Compare against a single-thread control.",
     quiz: [
       q(
-        "Two cores write different words on the same cache line. What can suffer?",
+        "line",
+        "Two cores repeatedly write different words on one cache line. What can increase because of false sharing?",
         [
           "Type safety",
           "Coherence traffic",
@@ -115,6 +200,7 @@ Counter counters[2];`,
         "Exclusive write ownership is usually tracked at cache-line granularity.",
       ),
       q(
+        "type",
         "Which declaration separates array elements for a target with 64-byte lines?",
         [
           "alignas(64) int a[2]",
@@ -126,6 +212,7 @@ Counter counters[2];`,
         "Aligning the array alone only controls its start.",
       ),
       q(
+        "tradeoff",
         "What is a likely cost of padding each counter?",
         [
           "A larger working set",
@@ -134,7 +221,7 @@ Counter counters[2];`,
           "Automatic locking",
         ],
         0,
-        "More bytes per counter can reduce cache density and increase TLB pressure.",
+        "More bytes per counter increase the number of cache lines needed to scan all the counters.",
       ),
     ],
     drill: {

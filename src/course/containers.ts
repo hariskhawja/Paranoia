@@ -4,28 +4,69 @@ export const containers: Lesson[] = [
   {
     id: "reserve",
     title: "Vector growth & invalidation",
-    minutes: 6,
+    minutes: 7,
     summary:
       "Move allocation out of the hot path and understand when addresses become invalid.",
-    concept:
-      "std::vector stores elements contiguously. size counts live objects. capacity counts how many elements can fit in the allocation. A push that exceeds capacity obtains new storage and constructs elements there. An amortized constant-time operation can still cause one very slow request.",
-    example: `std::vector<int> ids;
+    intro:
+      "Your service handles batches of up to 1,024 order IDs. Nearly every insertion takes the same amount of time, then one insertion takes much longer. Follow the storage behind a vector to see which insertion pays for growth.",
+    sections: [
+      {
+        id: "capacity",
+        title: "Count objects and storage separately",
+        blocks: [
+          "A `std::vector<int>` stores its integers next to each other. `size()` tells you how many live integers it holds. `capacity()` tells you how many will fit before the vector has to acquire more storage.",
+          {
+            code: `std::vector<int> ids;
+ids.reserve(100); // size 0, capacity at least 100
+ids.push_back(7); // size 1
+ids.resize(3);    // now contains 7, 0, 0
+ids.clear();      // size 0, capacity unchanged`,
+          },
+          "After `reserve(100)`, accessing `ids[0]` is invalid until you create an element. `resize` changes the number of elements. `clear` destroys them and retains storage. A smaller `reserve` request leaves the existing capacity alone. This lets you reuse one buffer across batches.",
+        ],
+      },
+      {
+        id: "addresses",
+        title: "When does a pointer go stale?",
+        blocks: [
+          {
+            code: `std::vector<int> ids;
 ids.reserve(1024);   // still empty
 ids.push_back(7);
 int* first = ids.data();
 ids.push_back(9);    // first still valid`,
-    mechanism:
-      "Reallocation invalidates all references and iterators into the old storage. Even without reallocation, push_back invalidates the old end iterator. During relocation a vector can prefer copying to a potentially throwing move when copying is available. Mark moves noexcept only when they really cannot throw.",
+          },
+          "Both pushes fit in the reserved allocation. Now imagine `size() == capacity()`. One more push needs new storage. The vector constructs elements there and retires its old storage. Every pointer, reference and iterator into the previous allocation becomes invalid. A saved index can still locate the same value after this append.",
+          "Even when the allocation stays put, a push changes the end of the range. The old `end()` iterator is invalid. If a move constructor might throw and copying is available, an implementation may copy during relocation to preserve the original elements if the operation fails.",
+        ],
+      },
+      {
+        id: "cost",
+        title: "What amortized constant time hides",
+        blocks: [
+          "Imagine a vector that grows through capacities 1, 2, 4 and 8. The fifth insertion relocates four elements. Insertions six through eight fit. Across eight pushes, the growth steps relocate 1 + 2 + 4 = 7 elements in total.",
+          {
+            predict:
+              "With that growth policy, which push pays for moving eight values?",
+            explanation:
+              "The ninth. Capacity is eight after the eighth push. The next one needs more storage.",
+          },
+          "Geometric growth spreads the cost across many cheap pushes. That is the meaning of amortized constant time here. The slowest individual push can still take linear time. The standard does not prescribe a growth factor. Repeatedly reserving exactly one extra slot can defeat the implementation’s growth strategy.",
+        ],
+      },
+    ],
     experiment:
       "Log capacity changes over 10,000 pushes. Compare a single up-front reserve with reserving size()+1 on every insertion. The growth factor is an implementation choice.",
     quiz: [
       q(
+        "capacity",
         "What is the size after reserving 100 on an empty vector?",
         ["100", "1", "0", "Implementation-defined"],
         2,
         "reserve changes the available storage. It constructs no elements.",
       ),
       q(
+        "addresses",
         "What is invalidated by a push that reallocates?",
         [
           "Only end()",
@@ -37,6 +78,7 @@ ids.push_back(9);    // first still valid`,
         "The elements live at new addresses.",
       ),
       q(
+        "cost",
         "Which guarantee describes a sequence of ordinary push_back calls?",
         [
           "Amortized constant cost per call",
@@ -84,19 +126,69 @@ void prepare(std::vector<int>& batch, std::size_t n) {
     title: "Contiguous ranges & spans",
     minutes: 7,
     summary: "Use a single allocation-free interface for arrays and vectors.",
-    concept:
-      "std::span<T> views a contiguous sequence. Unlike accepting a vector by value, passing a span by value does not copy its elements. A dynamic extent span typically stores an address and a count. A fixed extent can encode the count in its type.",
-    example: `void double_all(std::span<int> xs) {
-    for (int& x : xs) x *= 2;
-}
-int data[] = {1, 2, 3};
-double_all(data);`,
-    mechanism:
-      "const std::span<int> prevents rebinding the view but still permits writes through it. std::span<const int> blocks writes to elements through the view. A subspan has a range precondition. In C++20 the programmer must check bounds before slicing.",
+    intro:
+      "You want one function that can modify the first few elements of an array, part of a vector or an entire batch. Passing a raw pointer loses the length. Passing a vector by value can copy the batch. A span carries the range with it.",
+    sections: [
+      {
+        id: "storage",
+        title: "A range you can walk by address",
+        blocks: [
+          "A `std::span<int>` from `<span>` borrows a contiguous sequence. For element i, you can compute its address by adding i to the first pointer. A dynamic span typically stores that pointer and an element count. A fixed span such as `std::span<int, 4>` puts the count in the type.",
+          {
+            code: `int a[]{4, 5, 6};
+std::vector<int> b{7, 8, 9};
+std::span<int> left{a};
+std::span<int> right{b};
+
+right[1] = 80; // b now holds 7, 80, 9`,
+          },
+          "Arrays and `std::vector<int>` guarantee contiguous storage. A list or set can put nodes at unrelated addresses. A deque can split storage into blocks. Having an indexing operation alone is insufficient.",
+        ],
+      },
+      {
+        id: "const",
+        title: "Decide what is allowed to change",
+        blocks: [
+          {
+            code: `int a[]{1, 2, 3};
+const std::span<int> fixed{a};
+fixed[0] = 9; // allowed
+
+std::span<const int> read_only{a};
+// read_only[0] = 9; // rejected`,
+          },
+          "In `fixed`, const applies to the view. You cannot rebind it, but the elements are writable. In `read_only`, const applies to the integers. The view can be reassigned, but modifying an element through it is forbidden.",
+          {
+            predict:
+              "What does the loop for (auto x : fixed) x = 0; do to the array?",
+            explanation:
+              "Nothing. Each x is a separate int. Write auto& x or int& x to bind a reference to the original element.",
+          },
+        ],
+      },
+      {
+        id: "lifetime",
+        title: "Bound the slice and keep the owner alive",
+        blocks: [
+          "A span cannot keep a vector alive or track a reallocation. If the buffer disappears, the span dangles. Build the span after the vector has grown, use it during a bounded operation and discard it before changing the storage.",
+          {
+            code: `// <algorithm> supplies std::min
+void increment_prefix(std::span<int> values, std::size_t n) {
+    auto count = std::min(n, values.size());
+    for (int& value : values.first(count)) {
+        ++value;
+    }
+}`,
+          },
+          "In C++20, `first(count)` requires `count <= size()`. The call to `std::min` enforces that condition. On a three-element span, requesting five now visits three. Requesting zero produces an empty range. The drill uses the same traversal to clear a prefix.",
+        ],
+      },
+    ],
     experiment:
-      "Change the loop variable to auto x. Inspect the array after the call. Then change the parameter to span<const int> and observe the diagnostic when writing through it.",
+      "Apply increment_prefix to the array {1, 2, 3} with n = 2. Compare the result with a loop that uses int value instead of int& value. Then change the element type to const int and explain the compiler error.",
     quiz: [
       q(
+        "const",
         "Which view allows reading but prevents mutation through its elements?",
         [
           "const std::span<int>",
@@ -108,6 +200,7 @@ double_all(data);`,
         "Const applies to the pointed-to integers.",
       ),
       q(
+        "storage",
         "Which container supplies a contiguous range of ordinary ints?",
         [
           "std::list<int>",
@@ -119,6 +212,7 @@ double_all(data);`,
         "A vector of int guarantees contiguous elements.",
       ),
       q(
+        "lifetime",
         "What happens to a span after its owner releases the buffer?",
         [
           "It dangles",

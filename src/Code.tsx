@@ -50,7 +50,11 @@ export function Code({
                   callback.current?.(update.state.doc.toString());
               }),
             ]
-          : [EditorState.readOnly.of(true), EditorView.editable.of(false)],
+          : [
+              EditorState.readOnly.of(true),
+              EditorView.editable.of(false),
+              EditorView.lineWrapping,
+            ],
       ],
     });
     editor.current = view;

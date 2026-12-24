@@ -1,4 +1,5 @@
 export type Question = {
+  topic: string;
   prompt: string;
   options: string[];
   answer: number;
@@ -6,13 +7,26 @@ export type Question = {
 };
 
 export function question(
+  topic: string,
   prompt: string,
   options: string[],
   answer: number,
   why: string,
 ): Question {
-  return { prompt, options, answer, why };
+  return { topic, prompt, options, answer, why };
 }
+
+type Block =
+  | string
+  | { code: string }
+  | { predict: string; explanation: string }
+  | { diagram: "layout" | "bytes" };
+
+export type LessonSection = {
+  id: string;
+  title: string;
+  blocks: Block[];
+};
 
 export type Drill = {
   title: string;
@@ -29,9 +43,8 @@ export type Lesson = {
   title: string;
   minutes: number;
   summary: string;
-  concept: string;
-  example: string;
-  mechanism: string;
+  intro: string;
+  sections: LessonSection[];
   experiment: string;
   quiz: Question[];
   drill: Drill;

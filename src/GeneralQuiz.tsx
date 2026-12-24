@@ -101,6 +101,7 @@ export function GeneralQuiz({ data, update }: Props) {
           />
           <QuizQuestion
             key={position}
+            lesson={current.lesson}
             question={current.question}
             answer={answers[position]}
             onCheck={(answer) =>
