@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T02:08:46.913Z",
+  "title": "Design System: Paranoia",
+  "extensions": {
+    "colorMeta": {
+      "orange": {
+        "role": "primary",
+        "displayName": "Signal orange",
+        "tonalRamp": [
+          "oklch(15% 0.0408 43.0)",
+          "oklch(26% 0.0765 43.0)",
+          "oklch(38% 0.1087 43.0)",
+          "oklch(49% 0.1427 43.0)",
+          "oklch(61% 0.1699 43.0)",
+          "oklch(72% 0.1529 43.0)",
+          "oklch(84% 0.0901 43.0)",
+          "oklch(95% 0.0272 43.0)"
+        ]
+      },
+      "orange-hover": {
+        "role": "primary",
+        "displayName": "Orange hover",
+        "tonalRamp": [
+          "oklch(15% 0.0331 45.4)",
+          "oklch(26% 0.0620 45.4)",
+          "oklch(38% 0.0882 45.4)",
+          "oklch(49% 0.1158 45.4)",
+          "oklch(61% 0.1379 45.4)",
+          "oklch(72% 0.1241 45.4)",
+          "oklch(84% 0.0731 45.4)",
+          "oklch(95% 0.0221 45.4)"
+        ]
+      },
+      "on-orange": {
+        "role": "primary",
+        "displayName": "On orange",
+        "tonalRamp": [
+          "oklch(15% 0.0072 51.3)",
+          "oklch(26% 0.0136 51.3)",
+          "oklch(38% 0.0193 51.3)",
+          "oklch(49% 0.0253 51.3)",
+          "oklch(61% 0.0301 51.3)",
+          "oklch(72% 0.0271 51.3)",
+          "oklch(84% 0.0160 51.3)",
+          "oklch(95% 0.0048 51.3)"
+        ]
+      },
+      "active": {
+        "role": "primary",
+        "displayName": "Active",
+        "tonalRamp": [
+          "oklch(15% 0.0359 44.6)",
+          "oklch(26% 0.0673 44.6)",
+          "oklch(38% 0.0958 44.6)",
+          "oklch(49% 0.1257 44.6)",
+          "oklch(61% 0.1496 44.6)",
+          "oklch(72% 0.1347 44.6)",
+          "oklch(84% 0.0793 44.6)",
+          "oklch(95% 0.0239 44.6)"
+        ]
+      },
+      "active-surface": {
+        "role": "primary",
+        "displayName": "Active surface",
+        "tonalRamp": [
+          "oklch(15% 0.0068 40.3)",
+          "oklch(26% 0.0127 40.3)",
+          "oklch(38% 0.0181 40.3)",
+          "oklch(49% 0.0237 40.3)",
+          "oklch(61% 0.0282 40.3)",
+          "oklch(72% 0.0254 40.3)",
+          "oklch(84% 0.0150 40.3)",
+          "oklch(95% 0.0045 40.3)"
+        ]
+      },
+      "success": {
+        "role": "secondary",
+        "displayName": "Success",
+        "tonalRamp": [
+          "oklch(15% 0.0252 165.7)",
+          "oklch(26% 0.0473 165.7)",
+          "oklch(38% 0.0673 165.7)",
+          "oklch(49% 0.0883 165.7)",
+          "oklch(61% 0.1051 165.7)",
+          "oklch(72% 0.0946 165.7)",
+          "oklch(84% 0.0557 165.7)",
+          "oklch(95% 0.0168 165.7)"
+        ]
+      },
+      "failure": {
+        "role": "secondary",
+        "displayName": "Failure",
+        "tonalRamp": [
+          "oklch(15% 0.0239 22.5)",
+          "oklch(26% 0.0449 22.5)",
+          "oklch(38% 0.0638 22.5)",
+          "oklch(49% 0.0837 22.5)",
+          "oklch(61% 0.0997 22.5)",
+          "oklch(72% 0.0897 22.5)",
+          "oklch(84% 0.0528 22.5)",
+          "oklch(95% 0.0160 22.5)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "oklch(15% 0.0011 264.5)",
+          "oklch(26% 0.0020 264.5)",
+          "oklch(38% 0.0028 264.5)",
+          "oklch(49% 0.0037 264.5)",
+          "oklch(61% 0.0044 264.5)",
+          "oklch(72% 0.0040 264.5)",
+          "oklch(84% 0.0023 264.5)",
+          "oklch(95% 0.0007 264.5)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0015 271.1)",
+          "oklch(26% 0.0027 271.1)",
+          "oklch(38% 0.0039 271.1)",
+          "oklch(49% 0.0051 271.1)",
+          "oklch(61% 0.0061 271.1)",
+          "oklch(72% 0.0055 271.1)",
+          "oklch(84% 0.0032 271.1)",
+          "oklch(95% 0.0010 271.1)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "tonalRamp": [
+          "oklch(15% 0.0018 274.7)",
+          "oklch(26% 0.0033 274.7)",
+          "oklch(38% 0.0047 274.7)",
+          "oklch(49% 0.0061 274.7)",
+          "oklch(61% 0.0073 274.7)",
+          "oklch(72% 0.0066 274.7)",
+          "oklch(84% 0.0039 274.7)",
+          "oklch(95% 0.0012 274.7)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0014 271.2)",
+          "oklch(26% 0.0026 271.2)",
+          "oklch(38% 0.0037 271.2)",
+          "oklch(49% 0.0049 271.2)",
+          "oklch(61% 0.0058 271.2)",
+          "oklch(72% 0.0052 271.2)",
+          "oklch(84% 0.0031 271.2)",
+          "oklch(95% 0.0009 271.2)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "White text",
+        "tonalRamp": [
+          "oklch(15% 0.0003 286.4)",
+          "oklch(26% 0.0006 286.4)",
+          "oklch(38% 0.0008 286.4)",
+          "oklch(49% 0.0011 286.4)",
+          "oklch(61% 0.0013 286.4)",
+          "oklch(72% 0.0012 286.4)",
+          "oklch(84% 0.0007 286.4)",
+          "oklch(95% 0.0002 286.4)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0035 277.0)",
+          "oklch(26% 0.0066 277.0)",
+          "oklch(38% 0.0093 277.0)",
+          "oklch(49% 0.0122 277.0)",
+          "oklch(61% 0.0146 277.0)",
+          "oklch(72% 0.0131 277.0)",
+          "oklch(84% 0.0077 277.0)",
+          "oklch(95% 0.0023 277.0)"
+        ]
+      },
+      "count": {
+        "role": "neutral",
+        "displayName": "Count",
+        "tonalRamp": [
+          "oklch(15% 0.0031 281.0)",
+          "oklch(26% 0.0057 281.0)",
+          "oklch(38% 0.0081 281.0)",
+          "oklch(49% 0.0107 281.0)",
+          "oklch(61% 0.0127 281.0)",
+          "oklch(72% 0.0114 281.0)",
+          "oklch(84% 0.0067 281.0)",
+          "oklch(95% 0.0020 281.0)"
+        ]
+      },
+      "count-surface": {
+        "role": "neutral",
+        "displayName": "Count surface",
+        "tonalRamp": [
+          "oklch(15% 0.0018 274.7)",
+          "oklch(26% 0.0034 274.7)",
+          "oklch(38% 0.0048 274.7)",
+          "oklch(49% 0.0063 274.7)",
+          "oklch(61% 0.0075 274.7)",
+          "oklch(72% 0.0067 274.7)",
+          "oklch(84% 0.0040 274.7)",
+          "oklch(95% 0.0012 274.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page heading"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heading"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface text"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Secondary actions and counts"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Primary action"
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Editor and output"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "control-color",
+        "value": "0.16s ease",
+        "purpose": "Button and link text, fill and border changes. Disabled under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-rail",
+        "value": "1100px"
+      },
+      {
+        "name": "drawer",
+        "value": "920px"
+      },
+      {
+        "name": "mobile",
+        "value": "680px"
+      },
+      {
+        "name": "narrow",
+        "value": "400px"
+      },
+      {
+        "name": "minimal",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Start lesson",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Advance to the next step.",
+      "html": "<button class=\"ds-button-primary\">Start lesson <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14m-7-7 7 7-7 7\" stroke-width=\"2.1\"/></svg></button>",
+      "css": ".ds-button-primary{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;background:var(--orange,#ff8048);color:#211209;height:43px;padding:0 19px;gap:13px;border-radius:8px;font-size:14px;font-weight:640}.ds-button-primary:hover{background:#ff9969;color:#170c07}.ds-button-primary:disabled{opacity:.55;cursor:default}.ds-button-primary:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none}}"
+    },
+    {
+      "name": "Expand all",
+      "kind": "button",
+      "refersTo": "button-subtle",
+      "description": "Secondary action beside a section title.",
+      "html": "<button class=\"ds-button-subtle\">Expand all <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-button-subtle{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;color:var(--muted,#a2a4ae);gap:6px;font-size:13px;font-weight:500}.ds-button-subtle:hover{color:white}.ds-button-subtle:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-button-subtle{transition:none}}"
+    },
+    {
+      "name": "Bookmark",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Save a lesson.",
+      "html": "<button class=\"ds-button-icon\" aria-label=\"Bookmark\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/></svg></button>",
+      "css": ".ds-button-icon{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;width:34px;height:34px;justify-content:center;border-radius:7px;color:var(--muted,#a2a4ae)}.ds-button-icon:hover{color:white;background:#27282c}.ds-button-icon:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-button-icon{transition:none}}"
+    },
+    {
+      "name": "Current section",
+      "kind": "nav",
+      "refersTo": "nav-current",
+      "description": "Show the selected destination.",
+      "html": "<a class=\"ds-nav-current\" href=\"#path\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><path d=\"M9 18h9a3 3 0 0 0 0-6H6a3 3 0 0 1 0-6h9\"/></svg>Learning path</a>",
+      "css": ".ds-nav-current{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;padding:12px 15px;gap:13px;border-radius:8px;text-decoration:none;color:#b0b1ba;font-weight:510;font-size:14px}.ds-nav-current:hover{background:#212225;color:white}.ds-nav-current[aria-current]{background:#36251f;color:#ff905d}.ds-nav-current:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-nav-current{transition:none}}"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "search-line",
+      "description": "Filter available lessons and drills.",
+      "html": "<label class=\"ds-search-line\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.35-4.35\"/></svg><input placeholder=\"Search lessons and drills\" aria-label=\"Search lessons and drills\"></label>",
+      "css": ".ds-search-line{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--surface,#18191c);color-scheme:dark}.ds-search-line input{font:inherit;color:inherit;background:none;min-width:0;flex:1;border:0;caret-color:var(--orange,#ff8048)}"
+    },
+    {
+      "name": "Module count",
+      "kind": "chip",
+      "refersTo": "count",
+      "description": "Show the number of modules beside the heading.",
+      "html": "<span class=\"ds-count\">6</span>",
+      "css": ".ds-count{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;font-size:13px;font-weight:500;border-radius:6px;padding:3px 8px;background:#26272b;color:#b5b6bf}"
+    },
+    {
+      "name": "Test result",
+      "kind": "card",
+      "refersTo": "result",
+      "description": "Confirm a successful drill.",
+      "html": "<section class=\"ds-result\"><strong>All tests passed</strong></section>",
+      "css": ".ds-result{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;color:#7edbb5;background:var(--surface,#18191c);border:1px solid var(--line,#2d2e32);padding:20px;border-radius:12px}"
+    },
+    {
+      "name": "Module row",
+      "kind": "button",
+      "refersTo": "module-row",
+      "description": "Expand a module to show lessons and shortcuts.",
+      "html": "<button class=\"ds-module-row\" aria-expanded=\"false\"><span><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5\"/></svg></span><strong>Memory &amp; object layout<small>2 lessons · 2 quizzes · 2 drills</small></strong><span>0 / 6</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-module-row{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;width:100%;gap:18px;text-align:left;padding:19px 24px;background:var(--surface,#18191c)}.ds-module-row:hover{background:#212225}.ds-module-row span:first-child{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:10px;color:#ff894c;background:color-mix(in srgb,currentColor 12%,transparent)}.ds-module-row strong{font-size:16px;font-weight:570;letter-spacing:-.015em}.ds-module-row small{display:block;margin-top:4px;color:var(--muted,#a2a4ae);font:400 12.5px/1.5 \"Inter Variable\",sans-serif;letter-spacing:0}.ds-module-row span:last-of-type{margin-left:auto;font:12px var(--mono,\"JetBrains Mono Variable\",monospace);white-space:nowrap;color:var(--muted,#a2a4ae)}.ds-module-row>svg{color:var(--muted,#a2a4ae);flex:none}.ds-module-row[aria-expanded=true]>svg{transform:rotate(180deg)}.ds-module-row:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:-3px}@media(prefers-reduced-motion:reduce){.ds-module-row{transition:none}}"
+    },
+    {
+      "name": "Quiz answer",
+      "kind": "button",
+      "refersTo": "quiz-option",
+      "description": "Select a possible answer.",
+      "html": "<button class=\"ds-quiz-option\"><span>A</span>alignof(Quote)</button>",
+      "css": ".ds-quiz-option{font:15px/1.5 \"Inter Variable\",sans-serif;color:#f3f3f4;display:inline-flex;align-items:center;cursor:pointer;border:0;padding:0;background:none;transition:color .16s,background .16s,border-color .16s;text-align:left;border:1px solid #36373c;border-radius:10px;gap:14px;padding:15px;background:#1a1b1e}.ds-quiz-option span{font:14px var(--mono,\"JetBrains Mono Variable\",monospace);border-radius:6px;background:#2b2c30;padding:5px 9px}.ds-quiz-option:hover:enabled,.ds-quiz-option[aria-pressed=true]{border-color:var(--orange,#ff8048);background:#2d211d}.ds-quiz-option:focus-visible{outline:2px solid var(--orange,#ff8048);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-quiz-option{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "An engineer's desk",
+    "overview": "A graphite surface keeps the code, lesson text and diagrams in view together. Fine lines divide the work into short steps. Bright orange draws the eye to the next action.\n\nThe illustrations use the same visual language as the exercises. An exploded stack of memory layers introduces the byte positions that the reader can rearrange in a lesson.",
+    "keyCharacteristics": [
+      "White headings and muted supporting text",
+      "Technical drawings with labeled measurements",
+      "Compact rows with aligned progress counts"
+    ],
+    "rules": [
+      {
+        "section": "typography",
+        "name": "The Measurement Rule",
+        "body": "Use JetBrains Mono Variable for source, byte offsets and module counts. Keep tabular numerals throughout the interface."
+      }
+    ],
+    "dos": [
+      "Do keep progress counts aligned when module titles wrap.",
+      "Do place technical labels next to the bytes or layers they describe."
+    ],
+    "donts": [
+      "Don't hide numeric progress when removing bars on a phone.",
+      "Don't clip keyboard focus at list boundaries."
+    ]
+  }
+}

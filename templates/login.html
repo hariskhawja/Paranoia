@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/login.css">
+    <link rel="icon" href="data:," />
+    <title>Sign in · Paranoia</title>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="#ff8149" aria-hidden="true">
+          <path d="M1 8 16 0 31 8 16 16ZM1 12 14 19V32L1 25ZM18 19 31 12V21L18 28Z"/>
+        </svg>
+        Paranoia
+      </div>
+      <h1>Sign in to your workspace</h1>
+      <form method="post">
+        <label for="password">Owner password</label>
+        <input type="password" name="password" id="password" autocomplete="current-password" required>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <button>Sign in</button>
+      </form>
+      {% if local %}
+        <p>Local setup uses the password in <code>instance/local-password.txt</code> in your project.</p>
+      {% endif %}
+    </main>
+  </body>
+</html>

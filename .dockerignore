@@ -1,0 +1,15 @@
+*
+!src/
+!src/**
+!templates/
+!templates/**
+!scripts/
+!scripts/assets.js
+!app.py
+!database.py
+!index.html
+!tsconfig.json
+!vite.config.ts
+!requirements.txt
+!package.json
+!package-lock.json

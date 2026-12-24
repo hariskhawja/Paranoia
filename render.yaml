@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: paranoia
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: OWNER_PASSWORD_HASH
+        sync: false
