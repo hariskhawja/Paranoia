@@ -1,23 +1,21 @@
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
 import { QuizQuestion } from "./QuizQuestion";
-import {
-  bankSize,
-  newRound,
-  roundItems,
-  roundSize,
-  validRound,
-} from "./quizRounds";
+import * as cppQuizBank from "./quizRounds";
+import { pageRoute, type Track } from "./course/tracks";
 import type { Progress, Update } from "./progress";
 
-type Props = { data: Progress; update: Update };
+type Props = { data: Progress; update: Update; track: Track };
 
-export function GeneralQuizStart({ data, update }: Props) {
-  const round = validRound(data.general);
+export function GeneralQuizStart({ data, update, track }: Props) {
+  const { roundSize, newRound, validRound } =
+    track === "aws" ? cppQuizBank.awsQuizBank : cppQuizBank;
+  const roundKey = track === "aws" ? "awsGeneral" : "general";
+  const round = validRound(data[roundKey]);
   const active = round && round.position < roundSize;
 
   function start() {
-    if (!active) update({ general: newRound(round) });
-    location.hash = "quizzes/general";
+    if (!active) update({ [roundKey]: newRound(round) });
+    location.hash = pageRoute(track, "quizzes/general");
   }
 
   return (
@@ -34,7 +32,11 @@ export function GeneralQuizStart({ data, update }: Props) {
               {round.answers.length} of {roundSize} answered
             </small>
           )}
-          {round && !active && <a href="#quizzes/general">View last results</a>}
+          {round && !active && (
+            <a href={"#" + pageRoute(track, "quizzes/general")}>
+              View last results
+            </a>
+          )}
         </div>
         <button className="primary" onClick={start}>
           {active ? "Resume quiz" : "Start quiz"} <ArrowRight size={17} />
@@ -45,18 +47,21 @@ export function GeneralQuizStart({ data, update }: Props) {
   );
 }
 
-export function GeneralQuiz({ data, update }: Props) {
-  const round = validRound(data.general);
+export function GeneralQuiz({ data, update, track }: Props) {
+  const { bankSize, newRound, roundItems, validRound } =
+    track === "aws" ? cppQuizBank.awsQuizBank : cppQuizBank;
+  const roundKey = track === "aws" ? "awsGeneral" : "general";
+  const round = validRound(data[roundKey]);
 
   function start() {
-    update({ general: newRound(round) });
+    update({ [roundKey]: newRound(round) });
     window.scrollTo(0, 0);
   }
 
   if (!round) {
     return (
       <article>
-        <a className="subtle" href="#quizzes">
+        <a className="subtle" href={"#" + pageRoute(track, "quizzes")}>
           <ArrowLeft size={16} />
           Quizzes
         </a>
@@ -81,7 +86,7 @@ export function GeneralQuiz({ data, update }: Props) {
 
   return (
     <article className="general-quiz">
-      <a className="subtle" href="#quizzes">
+      <a className="subtle" href={"#" + pageRoute(track, "quizzes")}>
         <ArrowLeft size={16} />
         Quizzes
       </a>
@@ -105,13 +110,15 @@ export function GeneralQuiz({ data, update }: Props) {
             question={current.question}
             answer={answers[position]}
             onCheck={(answer) =>
-              update({ general: { ...round, answers: [...answers, answer] } })
+              update({
+                [roundKey]: { ...round, answers: [...answers, answer] },
+              })
             }
           >
             <button
               className="primary"
               onClick={() => {
-                update({ general: { ...round, position: position + 1 } });
+                update({ [roundKey]: { ...round, position: position + 1 } });
                 window.scrollTo(0, 0);
               }}
             >

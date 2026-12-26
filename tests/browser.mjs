@@ -172,6 +172,55 @@ try {
     .waitFor();
   await button("strlen(v.data())").click();
   await capture("review");
+  await visit("path");
+  const tracks = page.getByRole("navigation", { name: "Learning tracks" });
+  await tracks.getByRole("link", { name: "AWS" }).click();
+  await tracks
+    .getByRole("link", { name: "AWS" })
+    .and(page.locator('[aria-current="page"]'))
+    .waitFor();
+  await capture("aws-mobile");
+  await button("Expand all").click();
+  assert.equal(await page.locator(".unit").count(), 12);
+  await page
+    .getByRole("link", { name: "Compute, scaling & availability" })
+    .click();
+  await button("Bookmark lesson").click();
+  await button("Continue to quiz").click();
+  for (const [position, answer] of [1, 2, 1].entries()) {
+    await page.locator(".options button").nth(answer).click();
+    await button("Check answer").click();
+    if (position < 2) await button("Next question").click();
+  }
+  await button("Start scenario").click();
+  await page.getByRole("heading", { name: "Choose a compute model" }).waitFor();
+  await page.locator(".options button").first().click();
+  await button("Check answer").click();
+  await page.getByText("Incorrect.", { exact: true }).waitFor();
+  await button("Try again").click();
+  await page.locator(".options button").nth(2).click();
+  await button("Check answer").click();
+  await page.getByRole("link", { name: "Next lesson" }).waitFor();
+  await page.locator(".saving").waitFor({ state: "hidden" });
+  await page.reload();
+  await page.getByRole("link", { name: "Next lesson" }).waitFor();
+  await visit("aws/progress");
+  await page.getByText("3 of 36", { exact: false }).waitFor();
+  await tracks.getByRole("link", { name: "C++" }).click();
+  await page.getByText("6 of 66", { exact: false }).waitFor();
+  await visit("aws/bookmarks");
+  await page
+    .getByRole("link", { name: /Compute, scaling & availability/ })
+    .waitFor();
+  await visit("aws/quizzes");
+  await button("Start quiz").click();
+  await page.getByText("Question 1 of 6").waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await visit("aws/path");
+  await page.locator(".aws-feature").waitFor();
+  await capture("aws-desktop");
+  await visit("quizzes/general");
+  await page.getByText("Question 1 of 11").waitFor();
   await page.setViewportSize({ width: 1280, height: 900 });
   await button("Sign out").click();
   await page.locator("#password").waitFor();

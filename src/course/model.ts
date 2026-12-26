@@ -50,6 +50,14 @@ export type Lesson = {
   drill: Drill;
 };
 
+export type AwsLesson = Omit<Lesson, "drill"> & {
+  scenario: Question & { title: string; hint: string };
+};
+
+export type CourseLesson = Lesson | AwsLesson;
+
+export type CourseModule = { name: string; lessons: CourseLesson[] };
+
 export function testProgram(drill: Drill, source: string) {
   const cases = drill.checks.map(
     ([, predicate], index) => `    if (!(${predicate})) return ${index + 1};`,

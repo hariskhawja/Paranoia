@@ -1,5 +1,9 @@
 # Paranoia
 
+Switch between **C++** and **AWS** at the top of the workspace. The tracks have separate learning paths, bookmarks, progress and general quiz rounds, with one shared study streak.
+
+The AWS track turns the six modules in the AWS Fundamentals course notes into 12 lessons, 36 quiz questions and 12 checked scenarios. It covers cloud building blocks, networking, async architecture, caching and delivery, observability, and containers and deployment. The scenarios and paper exercises require no AWS account and do not provision anything.
+
 Personal C++20 practice for a programmer who already knows the basics. Eleven modules pair 22 short lessons with 66 questions and 22 coding drills. Each lesson ends with an experiment to try on native hardware.
 
 Modules 1–6 cover memory layout, ownership, containers, templates, atomics, ring buffers and latency measurement. Modules 7–11 extend those foundations.
@@ -29,7 +33,9 @@ Local mode listens only on 127.0.0.1. Keep `instance/` private. It includes a pl
 
 ## Study workflow
 
-For a mixed practice session, open **Quizzes → General quiz**. Each round draws one question from every module, shuffles the questions and answer choices, and saves your place. Six rounds cover all 66 current questions. Review missed answers and their lesson links at the end. General quiz scores stay separate from lesson completion.
+For a mixed practice session, open **Quizzes → General quiz**. Each round draws one question from every module in the active track, shuffles the questions and answer choices, and saves your place. Six rounds cover the track’s question bank. Review missed answers and their lesson links at the end. General quiz scores stay separate from lesson completion.
+
+For AWS, read the lesson, pass the quiz, then check your architecture decision in the scenario. For C++:
 
 1. Start with struct padding. Predict the byte offsets before moving the price field.
 2. Try each prediction before opening the explanation. After answering a quiz question, expand **Review** to reread the relevant section in place. Correct every question in a single attempt to earn the quiz step.

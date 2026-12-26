@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
-import type { Lesson, LessonSection } from "./course/model";
+import type { CourseLesson, LessonSection } from "./course/model";
 import { Code } from "./Code";
 
 function Layout() {
@@ -98,7 +98,7 @@ export function SectionBody({ section }: { section: LessonSection }) {
   });
 }
 
-export function LessonContent({ lesson }: { lesson: Lesson }) {
+export function LessonContent({ lesson }: { lesson: CourseLesson }) {
   return (
     <>
       <Paragraph text={lesson.intro} />
@@ -108,7 +108,7 @@ export function LessonContent({ lesson }: { lesson: Lesson }) {
           <SectionBody section={section} />
         </section>
       ))}
-      <h2>Try it locally</h2>
+      <h2>{"scenario" in lesson ? "Try it on paper" : "Try it locally"}</h2>
       <Paragraph text={lesson.experiment} />
     </>
   );

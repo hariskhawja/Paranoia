@@ -6,6 +6,8 @@ import {
   ChevronDown,
   Clock3,
   CodeXml,
+  Cloud,
+  Route,
   Layers,
   Boxes,
   Braces,
@@ -19,8 +21,8 @@ import {
   Unplug,
   ChartCandlestick,
 } from "lucide-react";
-import { lessons, modules, stages } from "./course";
-import type { Lesson } from "./course/model";
+import { tracks, type Track } from "./course/tracks";
+import type { CourseLesson } from "./course/model";
 import { completed, nextStep, type Progress } from "./progress";
 import { MemoryStack } from "./MemoryStack";
 const symbols = [
@@ -40,13 +42,13 @@ const stageIcons = [BookOpen, CircleHelp, CodeXml];
 
 function PathProgress({
   data,
-  list = lessons,
+  list,
 }: {
   data: Progress;
-  list?: Lesson[];
+  list: CourseLesson[];
 }) {
   const done = completed(data, list);
-  const total = list.length * stages.length;
+  const total = list.length * 3;
   return (
     <div className="meter">
       <progress value={done} max={total} aria-label="Steps completed" />
@@ -57,7 +59,8 @@ function PathProgress({
   );
 }
 
-export function Curriculum({ data }: { data: Progress }) {
+export function Curriculum({ data, track }: { data: Progress; track: Track }) {
+  const { modules, stages } = tracks[track];
   const [open, setOpen] = useState<number[]>([]);
   const expanded = open.length === modules.length;
   return (
@@ -94,7 +97,7 @@ export function Curriculum({ data }: { data: Progress }) {
                   <strong>{name}</strong>
                   <span className="meta">
                     {list.length} lessons <i /> {list.length} quizzes <i />{" "}
-                    {list.length} drills
+                    {list.length} {track === "aws" ? "scenarios" : "drills"}
                   </span>
                 </span>
                 <PathProgress list={list} data={data} />
@@ -110,7 +113,9 @@ export function Curriculum({ data }: { data: Progress }) {
                           const key = lesson.id + "/" + idx;
                           const Step = data.done?.includes(key)
                             ? Check
-                            : stageIcons[idx];
+                            : track === "aws" && idx === 2
+                              ? Route
+                              : stageIcons[idx];
                           return (
                             <a
                               key={key}
@@ -135,36 +140,43 @@ export function Curriculum({ data }: { data: Progress }) {
   );
 }
 
-export function Path({ data }: { data: Progress }) {
-  const pending = nextStep(data);
+export function Path({ data, track }: { data: Progress; track: Track }) {
+  const { lessons, modules } = tracks[track];
+  const current = track === "aws" ? data.awsCurrent : data.current;
+  const first = lessons[0].id + "/0";
+  const pending = nextStep(data, lessons);
   const step =
-    data.current && !data.done?.includes(data.current) ? data.current : pending;
-  const [id, stage] = (step ?? "layout/0").split("/");
+    pending && current && !data.done?.includes(current) ? current : pending;
+  const [id, stage] = (step ?? first).split("/");
   const lesson = lessons.find((l) => l.id === id) ?? lessons[0];
   const unit = modules.findIndex((m) => m.lessons.includes(lesson));
 
-  const label = ["lesson", "quiz", "drill"][Number(stage)];
-  const duration = [lesson.minutes, 3, 10][Number(stage)];
+  const label = ["lesson", "quiz", track === "aws" ? "scenario" : "drill"][
+    Number(stage)
+  ];
+  const duration = [lesson.minutes, 3, track === "aws" ? 4 : 10][Number(stage)];
   const inProgress =
     (stage === "1" && data.responses?.[id]?.length) ||
-    (stage === "2" && data.drafts?.[id] !== undefined);
+    (stage === "2" && track === "cpp" && data.drafts?.[id] !== undefined);
   const action = inProgress ? "Resume" : "Start";
   return (
     <>
       <div className="heading">
         <h1>Learning path</h1>
         <div className="overall">
-          <PathProgress data={data} />
+          <PathProgress data={data} list={lessons} />
           <span>steps complete</span>
         </div>
       </div>
-      <section className="feature">
-        <MemoryStack />
+      <section className={track === "aws" ? "feature aws-feature" : "feature"}>
+        {track === "cpp" && <MemoryStack />}
         <div className="feature-copy">
           <h2>{pending ? lesson.title : "Learning path complete"}</h2>
           <div className="context">
-            <BookOpen size={16} /> Module {String(unit + 1).padStart(2, "0")}{" "}
-            <span>/</span> Lesson {modules[unit].lessons.indexOf(lesson) + 1}
+            {track === "aws" ? <Cloud size={16} /> : <BookOpen size={16} />}{" "}
+            Module {String(unit + 1).padStart(2, "0")} <span>/</span> Lesson{" "}
+            {modules[unit].lessons.findIndex((item) => item.id === lesson.id) +
+              1}
             <span className="time">
               <Clock3 size={15} />
               {duration} min
@@ -173,17 +185,17 @@ export function Path({ data }: { data: Progress }) {
           <p>
             {pending
               ? lesson.summary
-              : "You’ve completed every lesson, quiz and coding drill. Revisit a module to practice again."}
+              : "You’ve completed every step in this track. Revisit a module to practice again."}
           </p>
           <div className="action-line">
-            <a className="primary" href={"#" + (step ?? "layout/0")}>
+            <a className="primary" href={"#" + (step ?? first)}>
               {pending ? action + " " + label : "Review path"}
               <ArrowRight size={17} />
             </a>
           </div>
         </div>
       </section>
-      <Curriculum data={data} />
+      <Curriculum data={data} track={track} />
     </>
   );
 }

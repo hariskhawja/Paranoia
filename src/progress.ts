@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { lessons, stages } from "./course";
-import type { Lesson } from "./course/model";
+import { awsLessons } from "./course/aws";
+import type { CourseLesson } from "./course/model";
 import type { GeneralRound } from "./quizRounds";
 
 export interface Progress {
   general?: GeneralRound;
+  awsGeneral?: GeneralRound;
+  awsCurrent?: string;
   done?: string[];
   bookmarks?: string[];
   drafts?: Record<string, string>;
@@ -30,13 +33,13 @@ export function streak(days: string[] = []) {
   return count;
 }
 
-export function completed(data: Progress, list: Lesson[] = lessons) {
+export function completed(data: Progress, list: CourseLesson[] = lessons) {
   return list
     .flatMap((lesson) => stages.map((_, index) => lesson.id + "/" + index))
     .filter((key) => data.done?.includes(key)).length;
 }
 
-export function nextStep(data: Progress, list: Lesson[] = lessons) {
+export function nextStep(data: Progress, list: CourseLesson[] = lessons) {
   return list
     .flatMap((lesson) => stages.map((_, index) => lesson.id + "/" + index))
     .find((key) => !data.done?.includes(key));
@@ -48,7 +51,9 @@ export function finish(data: Progress, key: string) {
   return {
     done,
     days: Array.from(new Set([...(data.days ?? []), today])),
-    current: nextStep({ done }),
+    ...(key.startsWith("aws-")
+      ? { awsCurrent: nextStep({ done }, awsLessons) }
+      : { current: nextStep({ done }) }),
   };
 }
 

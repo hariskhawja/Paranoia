@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   CodeXml,
+  Route,
   Flame,
   LogOut,
   Menu,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/jetbrains-mono/index.css";
-import { lessons, modules, stages } from "./course";
+import { pageRoute, tracks, type Track } from "./course/tracks";
 
 import { completed, streak, useProgress, type Progress } from "./progress";
 import { Path, Curriculum } from "./Path";
@@ -56,19 +57,24 @@ function Library({
   data,
   onChoose,
   query = "",
+  track,
 }: {
   page: string;
   data: Progress;
   onChoose?: () => void;
   query?: string;
+  track: Track;
 }) {
+  const { lessons, modules } = tracks[track];
+  const title = (lesson: (typeof lessons)[number]) =>
+    "scenario" in lesson ? lesson.scenario.title : lesson.drill.title;
   const list = lessons.filter((l) =>
     page === "bookmarks"
       ? data.bookmarks?.includes(l.id)
       : [
           l.title,
           l.summary,
-          l.drill.title,
+          title(l),
           modules.find((m) => m.lessons.includes(l))?.name,
         ]
           .join(" ")
@@ -87,12 +93,12 @@ function Library({
       {list.map((l) => {
         const stage = page === "drills" ? 2 : page === "quizzes" ? 1 : 0;
         const key = l.id + "/" + stage;
-        const Icon = stageIcons[stage];
+        const Icon = track === "aws" && stage === 2 ? Route : stageIcons[stage];
         return (
           <a key={key} href={"#" + key} onClick={onChoose}>
             <Icon size={19} />
             <span>
-              {stage === 2 ? l.drill.title : l.title}
+              {stage === 2 ? title(l) : l.title}
               <small>
                 {stage === 2
                   ? l.title
@@ -116,7 +122,14 @@ function Workspace() {
   const [menu, setMenu] = useState(false);
   const search = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
-  const [id, index] = route.split("/");
+  const track: Track =
+    route === "aws" || route.startsWith("aws/") || route.startsWith("aws-")
+      ? "aws"
+      : "cpp";
+  const { lessons, stages, prefix } = tracks[track];
+  const section = route.startsWith(prefix) ? route.slice(prefix.length) : route;
+  const [id, index] = section.split("/");
+  const currentKey = track === "aws" ? "awsCurrent" : "current";
   const lesson = lessons.find((l) => l.id === id);
   const stage = ["0", "1", "2"].includes(index) ? Number(index) : 0;
   const page = pages.find((p) => id === p.id) ?? pages[0];
@@ -148,8 +161,13 @@ function Workspace() {
   }, []);
 
   useEffect(() => {
-    if (data && lesson && !data.done?.includes(route) && data.current !== route)
-      update({ current: route });
+    if (
+      data &&
+      lesson &&
+      !data.done?.includes(route) &&
+      data[currentKey] !== route
+    )
+      update({ [currentKey]: route });
   }, [route, !!data]);
 
   if (!data)
@@ -178,11 +196,15 @@ function Workspace() {
           {pages.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
-              href={"#" + id}
+              href={"#" + pageRoute(track, id)}
               aria-current={id === page.id ? "page" : undefined}
             >
-              <Icon size={19} />
-              {label}
+              {track === "aws" && id === "drills" ? (
+                <Route size={19} />
+              ) : (
+                <Icon size={19} />
+              )}
+              {track === "aws" && id === "drills" ? "Scenarios" : label}
             </a>
           ))}
         </nav>
@@ -238,29 +260,51 @@ function Workspace() {
               <button onClick={() => location.reload()}>Reload</button>
             </div>
           )}
+          <nav className="tabs track-tabs" aria-label="Learning tracks">
+            {(Object.keys(tracks) as Track[]).map((item) => (
+              <a
+                key={item}
+                href={"#" + pageRoute(item, page.id)}
+                aria-current={item === track ? "page" : undefined}
+              >
+                {tracks[item].label}
+              </a>
+            ))}
+          </nav>
           {lesson ? (
             <Study
               key={route}
               lesson={lesson}
               stage={stage}
+              track={track}
               data={data}
               update={update}
             />
-          ) : route === "quizzes/general" ? (
-            <GeneralQuiz data={data} update={update} />
+          ) : section === "quizzes/general" ? (
+            <GeneralQuiz
+              key={track}
+              data={data}
+              update={update}
+              track={track}
+            />
           ) : page.id === "path" ? (
-            <Path data={data} />
+            <Path key={track} data={data} track={track} />
           ) : (
             <>
-              <h1>{page.label}</h1>
+              <h1>
+                {track === "aws" && page.id === "drills"
+                  ? "Scenarios"
+                  : page.label}
+              </h1>
               {page.id === "quizzes" && (
-                <GeneralQuizStart data={data} update={update} />
+                <GeneralQuizStart data={data} update={update} track={track} />
               )}
               {page.id === "progress" ? (
                 <>
                   <p>
-                    {completed(data)} of {lessons.length * stages.length} steps
-                    complete across {data.days?.length ?? 0} study days.
+                    {completed(data, lessons)} of{" "}
+                    {lessons.length * stages.length} steps complete across{" "}
+                    {data.days?.length ?? 0} study days in this workspace.
                   </p>
                   <div className="stats">
                     {stages.map((s, i) => (
@@ -277,10 +321,10 @@ function Workspace() {
                       </div>
                     ))}
                   </div>
-                  <Curriculum data={data} />
+                  <Curriculum key={track} data={data} track={track} />
                 </>
               ) : (
-                <Library page={page.id} data={data} />
+                <Library page={page.id} data={data} track={track} />
               )}
             </>
           )}
@@ -291,8 +335,8 @@ function Workspace() {
           <Search size={18} />
           <input
             autoFocus
-            placeholder="Search lessons and drills"
-            aria-label="Search lessons and drills"
+            placeholder="Search this track"
+            aria-label="Search this track"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -307,6 +351,7 @@ function Workspace() {
         <Library
           data={data}
           page="search"
+          track={track}
           query={query}
           onChoose={() => search.current?.close()}
         />

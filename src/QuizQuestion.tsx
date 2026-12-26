@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import type { Lesson, Question } from "./course/model";
+import type { CourseLesson, Question } from "./course/model";
 import { SectionBody } from "./LessonContent";
 
 type Props = {
-  lesson: Lesson;
+  lesson: CourseLesson;
   question: Question;
   answer?: number;
   onCheck: (selected: number) => void;

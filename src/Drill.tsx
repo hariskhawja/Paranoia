@@ -20,7 +20,7 @@ export function Drill({
   lesson: Lesson;
   data: Progress;
   update: Update;
-  next?: Lesson;
+  next?: string;
 }) {
   const { id, drill } = lesson;
   const source = data.drafts?.[id] ?? drill.starter;
@@ -127,7 +127,7 @@ export function Drill({
               </p>
             )}
             {report.pass && (
-              <a href={next ? "#" + next.id + "/0" : "#progress"}>
+              <a href={next ? "#" + next + "/0" : "#progress"}>
                 {next ? "Next lesson" : "View progress"}
                 <ArrowRight size={16} />
               </a>

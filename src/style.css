@@ -177,12 +177,12 @@ aside {
 .saved {
   color: var(--orange);
 }
-nav {
+aside nav {
   padding: 21px 15px;
   display: grid;
   gap: 6px;
 }
-nav a {
+aside nav a {
   border-radius: 8px;
   padding: 12px 15px;
   color: #b0b1ba;
@@ -190,12 +190,12 @@ nav a {
   font-size: 14px;
   font-weight: 510;
 }
-nav a:hover,
+aside nav a:hover,
 .library a:hover,
 .module-row:hover {
   background: #212225;
 }
-nav a[aria-current] {
+aside nav a[aria-current] {
   background: #36251f;
   color: #ff905d;
 }
@@ -657,6 +657,21 @@ article h1 {
 .tabs a[aria-current] {
   color: var(--orange);
   border-color: currentColor;
+}
+.track-tabs {
+  margin-bottom: 24px;
+}
+.track-tabs a {
+  min-width: 54px;
+  justify-content: center;
+}
+.aws-feature .feature-copy {
+  max-width: 70ch;
+  padding-inline-end: 24px;
+}
+.feature.aws-feature h2 {
+  max-width: 100%;
+  min-height: 0;
 }
 article p {
   font-size: 16px;

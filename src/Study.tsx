@@ -6,14 +6,15 @@ import {
   Check,
   RotateCcw,
 } from "lucide-react";
-import { lessons, stages } from "./course";
-import type { Lesson } from "./course/model";
+import { pageRoute, tracks, type Track } from "./course/tracks";
+import { Scenario } from "./Scenario";
+import type { CourseLesson } from "./course/model";
 import { finish, type Progress, type Update } from "./progress";
 import { Drill } from "./Drill";
 import { QuizQuestion } from "./QuizQuestion";
 import { LessonContent } from "./LessonContent";
 
-type Props = { lesson: Lesson; data: Progress; update: Update };
+type Props = { lesson: CourseLesson; data: Progress; update: Update };
 
 function Quiz({ lesson, data, update }: Props) {
   const { id, quiz } = lesson;
@@ -71,7 +72,8 @@ function Quiz({ lesson, data, update }: Props) {
                   location.hash = id + "/2";
                 }}
               >
-                Start coding drill <ArrowRight size={17} />
+                {"scenario" in lesson ? "Start scenario" : "Start coding drill"}{" "}
+                <ArrowRight size={17} />
               </button>
             ) : (
               <button className="primary" onClick={restart}>
@@ -94,7 +96,9 @@ export function Study({
   data,
   stage,
   update,
-}: Props & { stage: number }) {
+  track,
+}: Props & { stage: number; track: Track }) {
+  const { lessons, stages } = tracks[track];
   const { id } = lesson;
   const saved = data.bookmarks?.includes(id);
   function bookmark() {
@@ -103,11 +107,11 @@ export function Study({
       bookmarks: saved ? bookmarks.filter((b) => b !== id) : [...bookmarks, id],
     });
   }
-  const next = lessons[lessons.indexOf(lesson) + 1];
+  const next = lessons[lessons.findIndex((item) => item.id === id) + 1];
   return (
     <article>
       <div className="split">
-        <a className="subtle" href="#path">
+        <a className="subtle" href={"#" + pageRoute(track, "path")}>
           <ArrowLeft size={16} />
           Learning path
         </a>
@@ -149,8 +153,10 @@ export function Study({
         </div>
       ) : stage === 1 ? (
         <Quiz {...{ lesson, data, update }} />
+      ) : "scenario" in lesson ? (
+        <Scenario {...{ lesson, data, update }} next={next?.id} />
       ) : (
-        <Drill {...{ lesson, data, update, next }} />
+        <Drill {...{ lesson, data, update }} next={next?.id} />
       )}
     </article>
   );
