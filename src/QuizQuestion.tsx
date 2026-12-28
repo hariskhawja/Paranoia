@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import type { CourseLesson, Question } from "./course/model";
+import { QuestionExhibit } from "./QuestionExhibit";
 import { SectionBody } from "./LessonContent";
 
 type Props = {
@@ -31,6 +32,7 @@ export function QuizQuestion({
   return (
     <>
       <h2>{question.prompt}</h2>
+      {question.exhibit && <QuestionExhibit exhibit={question.exhibit} />}
       <div className="options">
         {question.options.map((text, index) => (
           <button

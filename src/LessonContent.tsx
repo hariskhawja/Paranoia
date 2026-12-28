@@ -108,7 +108,7 @@ export function LessonContent({ lesson }: { lesson: CourseLesson }) {
           <SectionBody section={section} />
         </section>
       ))}
-      <h2>{"scenario" in lesson ? "Try it on paper" : "Try it locally"}</h2>
+      <h2>{"drill" in lesson ? "Try it locally" : "Try it on paper"}</h2>
       <Paragraph text={lesson.experiment} />
     </>
   );

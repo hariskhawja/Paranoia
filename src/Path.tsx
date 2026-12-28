@@ -21,8 +21,12 @@ import {
   Unplug,
   ChartCandlestick,
 } from "lucide-react";
-import { tracks, type Track } from "./course/tracks";
-import type { CourseLesson } from "./course/model";
+import { currentKeys, tracks, type Track } from "./course/tracks";
+import {
+  stepCount,
+  type CourseLesson,
+  type CourseModule,
+} from "./course/model";
 import { completed, nextStep, type Progress } from "./progress";
 import { MemoryStack } from "./MemoryStack";
 const symbols = [
@@ -48,7 +52,7 @@ function PathProgress({
   list: CourseLesson[];
 }) {
   const done = completed(data, list);
-  const total = list.length * 3;
+  const total = list.reduce((sum, lesson) => sum + stepCount(lesson), 0);
   return (
     <div className="meter">
       <progress value={done} max={total} aria-label="Steps completed" />
@@ -59,8 +63,16 @@ function PathProgress({
   );
 }
 
-export function Curriculum({ data, track }: { data: Progress; track: Track }) {
-  const { modules, stages } = tracks[track];
+export function Curriculum({
+  data,
+  track,
+  modules = tracks[track].modules,
+}: {
+  data: Progress;
+  track: Track;
+  modules?: CourseModule[];
+}) {
+  const { stages } = tracks[track];
   const [open, setOpen] = useState<number[]>([]);
   const expanded = open.length === modules.length;
   return (
@@ -96,8 +108,14 @@ export function Curriculum({ data, track }: { data: Progress; track: Track }) {
                 <span className="module-title">
                   <strong>{name}</strong>
                   <span className="meta">
-                    {list.length} lessons <i /> {list.length} quizzes <i />{" "}
-                    {list.length} {track === "aws" ? "scenarios" : "drills"}
+                    {list.length} lessons <i /> {list.length} quizzes
+                    {track !== "ml" && (
+                      <>
+                        {" "}
+                        <i /> {list.length}{" "}
+                        {track === "aws" ? "scenarios" : "drills"}
+                      </>
+                    )}
                   </span>
                 </span>
                 <PathProgress list={list} data={data} />
@@ -142,14 +160,16 @@ export function Curriculum({ data, track }: { data: Progress; track: Track }) {
 
 export function Path({ data, track }: { data: Progress; track: Track }) {
   const { lessons, modules } = tracks[track];
-  const current = track === "aws" ? data.awsCurrent : data.current;
+  const current = data[currentKeys[track]];
   const first = lessons[0].id + "/0";
   const pending = nextStep(data, lessons);
   const step =
     pending && current && !data.done?.includes(current) ? current : pending;
   const [id, stage] = (step ?? first).split("/");
   const lesson = lessons.find((l) => l.id === id) ?? lessons[0];
-  const unit = modules.findIndex((m) => m.lessons.includes(lesson));
+  const unit = modules.findIndex((m) =>
+    m.lessons.some((item) => item.id === lesson.id),
+  );
 
   const label = ["lesson", "quiz", track === "aws" ? "scenario" : "drill"][
     Number(stage)

@@ -19,9 +19,25 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/jetbrains-mono/index.css";
-import { pageRoute, tracks, type Track } from "./course/tracks";
+import {
+  currentKeys,
+  pageRoute,
+  routeTrack,
+  tracks,
+  type Track,
+} from "./course/tracks";
+import { lessonPhase, mlPhases } from "./course/ml";
+import { mlReferences, references } from "./course/references";
+import type { CourseLesson, LessonSection } from "./course/model";
+import { SectionBody } from "./LessonContent";
 
-import { completed, streak, useProgress, type Progress } from "./progress";
+import {
+  completed,
+  nextStep,
+  streak,
+  useProgress,
+  type Progress,
+} from "./progress";
 import { Path, Curriculum } from "./Path";
 import { Study } from "./Study";
 import { GeneralQuiz, GeneralQuizStart } from "./GeneralQuiz";
@@ -31,6 +47,7 @@ const pages = [
   { id: "path", label: "Learning path", icon: Waypoints },
   { id: "quizzes", label: "Quizzes", icon: Brain },
   { id: "drills", label: "Coding drills", icon: CodeXml },
+  { id: "reference", label: "Quick reference", icon: BookOpen },
   { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
   { id: "progress", label: "Progress", icon: ChartNoAxesColumn },
 ];
@@ -58,24 +75,32 @@ function Library({
   onChoose,
   query = "",
   track,
+  scope,
 }: {
   page: string;
   data: Progress;
   onChoose?: () => void;
   query?: string;
   track: Track;
+  scope?: CourseLesson[];
 }) {
   const { lessons, modules } = tracks[track];
-  const title = (lesson: (typeof lessons)[number]) =>
-    "scenario" in lesson ? lesson.scenario.title : lesson.drill.title;
-  const list = lessons.filter((l) =>
+  const title = (lesson: CourseLesson) =>
+    "scenario" in lesson
+      ? lesson.scenario.title
+      : "drill" in lesson
+        ? lesson.drill.title
+        : lesson.title;
+  const list = (scope ?? lessons).filter((l) =>
     page === "bookmarks"
       ? data.bookmarks?.includes(l.id)
       : [
           l.title,
           l.summary,
           title(l),
-          modules.find((m) => m.lessons.includes(l))?.name,
+          modules.find((m) => m.lessons.some((lesson) => lesson.id === l.id))
+            ?.name,
+          track === "ml" ? lessonPhase(l.id)?.name : "",
         ]
           .join(" ")
           .toLowerCase()
@@ -103,7 +128,7 @@ function Library({
                 {stage === 2
                   ? l.title
                   : stage === 1
-                    ? "3 questions"
+                    ? l.quiz.length + " questions"
                     : l.minutes + " min"}
               </small>
             </span>
@@ -116,23 +141,54 @@ function Library({
   );
 }
 
+function Reference({ sections }: { sections: LessonSection[] }) {
+  return (
+    <div className="reading">
+      {sections.map((section) => (
+        <section key={section.id}>
+          <h2>{section.title}</h2>
+          <SectionBody section={section} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function Workspace() {
   const { data, error, update, saving, retry } = useProgress();
   const [route, setRoute] = useState(location.hash.slice(1));
   const [menu, setMenu] = useState(false);
   const search = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
-  const track: Track =
-    route === "aws" || route.startsWith("aws/") || route.startsWith("aws-")
-      ? "aws"
-      : "cpp";
+  const track = routeTrack(route);
   const { lessons, stages, prefix } = tracks[track];
   const section = route.startsWith(prefix) ? route.slice(prefix.length) : route;
   const [id, index] = section.split("/");
-  const currentKey = track === "aws" ? "awsCurrent" : "current";
+  const currentKey = currentKeys[track];
+  const phase =
+    track === "ml" ? mlPhases.find((item) => item.id === id) : undefined;
+  const phaseLessons = phase?.modules.flatMap((module) => module.lessons) ?? [];
+  const savedStep = data?.mlCurrent;
+  const pending = data && nextStep(data, phaseLessons);
+  const resume =
+    savedStep &&
+    !data?.done?.includes(savedStep) &&
+    phaseLessons.some((item) => item.id === savedStep.split("/")[0])
+      ? savedStep
+      : pending;
   const lesson = lessons.find((l) => l.id === id);
-  const stage = ["0", "1", "2"].includes(index) ? Number(index) : 0;
-  const page = pages.find((p) => id === p.id) ?? pages[0];
+  const stage = Number(index);
+  const validStage =
+    String(stage) === index &&
+    Number.isInteger(stage) &&
+    stage >= 0 &&
+    stage < stages.length;
+  const visiblePages = pages.filter(
+    (item) => track !== "ml" || item.id !== "drills",
+  );
+  const page =
+    visiblePages.find((p) => (phase && index ? index : id) === p.id) ??
+    pages[0];
   const openSearch = () => {
     setQuery("");
     setMenu(false);
@@ -164,6 +220,7 @@ function Workspace() {
     if (
       data &&
       lesson &&
+      validStage &&
       !data.done?.includes(route) &&
       data[currentKey] !== route
     )
@@ -193,10 +250,18 @@ function Workspace() {
       <aside className={menu ? "open" : ""}>
         <Logo />
         <nav onClick={() => setMenu(false)}>
-          {pages.map(({ id, label, icon: Icon }) => (
+          {visiblePages.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
-              href={"#" + pageRoute(track, id)}
+              href={
+                "#" +
+                pageRoute(
+                  track,
+                  phase && ["quizzes", "reference"].includes(id)
+                    ? phase.id + "/" + id
+                    : id,
+                )
+              }
               aria-current={id === page.id ? "page" : undefined}
             >
               {track === "aws" && id === "drills" ? (
@@ -264,7 +329,13 @@ function Workspace() {
             {(Object.keys(tracks) as Track[]).map((item) => (
               <a
                 key={item}
-                href={"#" + pageRoute(item, page.id)}
+                href={
+                  "#" +
+                  pageRoute(
+                    item,
+                    item === "ml" && page.id === "drills" ? "path" : page.id,
+                  )
+                }
                 aria-current={item === track ? "page" : undefined}
               >
                 {tracks[item].label}
@@ -275,18 +346,107 @@ function Workspace() {
             <Study
               key={route}
               lesson={lesson}
-              stage={stage}
+              stage={validStage ? stage : 0}
               track={track}
               data={data}
               update={update}
             />
-          ) : section === "quizzes/general" ? (
+          ) : track !== "ml" && section === "quizzes/general" ? (
             <GeneralQuiz
               key={track}
               data={data}
               update={update}
               track={track}
             />
+          ) : track === "ml" && phase ? (
+            <>
+              <a className="subtle" href="#ml/path">
+                ML learning path
+              </a>
+              <h1>{phase.name}</h1>
+              <nav className="tabs phase-tabs" aria-label="Phase resources">
+                {[
+                  ["", "Lessons"],
+                  ["/quizzes", "Quizzes"],
+                  ["/reference", "Quick reference"],
+                ].map(([suffix, label]) => (
+                  <a
+                    key={suffix}
+                    href={"#ml/" + phase.id + suffix}
+                    aria-current={
+                      route === "ml/" + phase.id + suffix ? "page" : undefined
+                    }
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+              {index === "reference" ? (
+                <Reference sections={mlReferences[phase.id]} />
+              ) : index === "quizzes" ? (
+                <Library
+                  page="quizzes"
+                  data={data}
+                  track={track}
+                  scope={phaseLessons}
+                />
+              ) : (
+                <>
+                  <p>{phase.description}</p>
+                  {resume && (
+                    <p>
+                      <a className="primary" href={"#" + resume}>
+                        {savedStep === resume
+                          ? "Resume study"
+                          : "Continue phase"}{" "}
+                        <ChevronRight size={17} />
+                      </a>
+                    </p>
+                  )}
+                  <Curriculum
+                    key={phase.id}
+                    data={data}
+                    track={track}
+                    modules={phase.modules}
+                  />
+                </>
+              )}
+            </>
+          ) : track === "ml" &&
+            ["path", "reference", "quizzes"].includes(page.id) ? (
+            <>
+              <h1>{page.id === "path" ? "Machine learning" : page.label}</h1>
+              <div className="library">
+                {mlPhases.map((item) => {
+                  const list = item.modules.flatMap((module) => module.lessons);
+                  return (
+                    <a
+                      key={item.id}
+                      href={
+                        "#ml/" +
+                        item.id +
+                        (page.id === "path" ? "" : "/" + page.id)
+                      }
+                    >
+                      <BookOpen size={19} />
+                      <span>
+                        {item.name}
+                        <small>
+                          {completed(data, list)} /{" "}
+                          {list.length * stages.length} steps complete
+                        </small>
+                      </span>
+                      <ChevronRight size={18} />
+                    </a>
+                  );
+                })}
+              </div>
+            </>
+          ) : page.id === "reference" && track !== "ml" ? (
+            <article>
+              <h1>{tracks[track].label} quick reference</h1>
+              <Reference sections={references[track]} />
+            </article>
           ) : page.id === "path" ? (
             <Path key={track} data={data} track={track} />
           ) : (
@@ -296,7 +456,7 @@ function Workspace() {
                   ? "Scenarios"
                   : page.label}
               </h1>
-              {page.id === "quizzes" && (
+              {page.id === "quizzes" && track !== "ml" && (
                 <GeneralQuizStart data={data} update={update} track={track} />
               )}
               {page.id === "progress" ? (
@@ -321,7 +481,13 @@ function Workspace() {
                       </div>
                     ))}
                   </div>
-                  <Curriculum key={track} data={data} track={track} />
+                  {track === "ml" ? (
+                    <a className="subtle" href="#ml/path">
+                      View phases <ChevronRight size={16} />
+                    </a>
+                  ) : (
+                    <Curriculum key={track} data={data} track={track} />
+                  )}
                 </>
               ) : (
                 <Library page={page.id} data={data} track={track} />

@@ -1137,3 +1137,73 @@ details p {
     transition: none !important;
   }
 }
+
+.phase-tabs {
+  margin-bottom: 24px;
+}
+.exhibit-scroll {
+  overflow-x: auto;
+  margin: 14px 0;
+}
+.exhibit-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.exhibit-scroll caption,
+.quiz-exhibit figcaption {
+  text-align: left;
+  margin-bottom: 8px;
+  font-weight: 640;
+}
+.exhibit-scroll th,
+.exhibit-scroll td {
+  padding: 8px 6px;
+  overflow-wrap: normal;
+  border-bottom: 1px solid var(--line);
+}
+.quiz-exhibit {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.quiz-exhibit svg {
+  display: block;
+  width: min(100%, 450px);
+  color: inherit;
+  font-size: 13px;
+}
+.quiz-exhibit svg text {
+  fill: currentColor;
+}
+.plot-grid {
+  stroke: var(--muted);
+  opacity: 0.35;
+}
+.plot-line polyline {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+.plot-line circle {
+  fill: currentColor;
+}
+.plot-line-0 {
+  color: var(--orange);
+}
+.plot-line-1 {
+  color: #7edbb5;
+}
+.plot-line-1 polyline {
+  stroke-dasharray: 5 3;
+}
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-inline-start: 18px;
+}
+.quiz-exhibit summary {
+  cursor: pointer;
+}

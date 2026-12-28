@@ -4,7 +4,18 @@ export type Question = {
   options: string[];
   answer: number;
   why: string;
+  exhibit?: Exhibit;
 };
+
+export type Exhibit =
+  | { caption: string; columns: string[]; rows: string[][] }
+  | {
+      caption: string;
+      xLabel: string;
+      yLabel: string;
+      x: number[];
+      series: { label: string; values: number[] }[];
+    };
 
 export function question(
   topic: string,
@@ -12,8 +23,9 @@ export function question(
   options: string[],
   answer: number,
   why: string,
+  exhibit?: Exhibit,
 ): Question {
-  return { topic, prompt, options, answer, why };
+  return { topic, prompt, options, answer, why, exhibit };
 }
 
 type Block =
@@ -54,7 +66,12 @@ export type AwsLesson = Omit<Lesson, "drill"> & {
   scenario: Question & { title: string; hint: string };
 };
 
-export type CourseLesson = Lesson | AwsLesson;
+export type MlLesson = Omit<Lesson, "drill">;
+export type CourseLesson = Lesson | AwsLesson | MlLesson;
+
+export function stepCount(lesson: CourseLesson) {
+  return "drill" in lesson || "scenario" in lesson ? 3 : 2;
+}
 
 export type CourseModule = { name: string; lessons: CourseLesson[] };
 

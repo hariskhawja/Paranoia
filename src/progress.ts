@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { lessons, stages } from "./course";
-import { awsLessons } from "./course/aws";
-import type { CourseLesson } from "./course/model";
+import { lessons } from "./course";
+import { stepCount, type CourseLesson } from "./course/model";
+import { currentKeys, routeTrack, tracks } from "./course/tracks";
 import type { GeneralRound } from "./quizRounds";
 
 export interface Progress {
   general?: GeneralRound;
   awsGeneral?: GeneralRound;
   awsCurrent?: string;
+  mlCurrent?: string;
   done?: string[];
   bookmarks?: string[];
   drafts?: Record<string, string>;
@@ -34,26 +35,29 @@ export function streak(days: string[] = []) {
 }
 
 export function completed(data: Progress, list: CourseLesson[] = lessons) {
-  return list
-    .flatMap((lesson) => stages.map((_, index) => lesson.id + "/" + index))
-    .filter((key) => data.done?.includes(key)).length;
+  return list.flatMap(stepKeys).filter((key) => data.done?.includes(key))
+    .length;
 }
 
 export function nextStep(data: Progress, list: CourseLesson[] = lessons) {
-  return list
-    .flatMap((lesson) => stages.map((_, index) => lesson.id + "/" + index))
-    .find((key) => !data.done?.includes(key));
+  return list.flatMap(stepKeys).find((key) => !data.done?.includes(key));
+}
+
+function stepKeys(lesson: CourseLesson) {
+  return Array.from(
+    { length: stepCount(lesson) },
+    (_, index) => lesson.id + "/" + index,
+  );
 }
 
 export function finish(data: Progress, key: string) {
   const today = dateKey(new Date());
   const done = Array.from(new Set([...(data.done ?? []), key]));
+  const track = routeTrack(key);
   return {
     done,
     days: Array.from(new Set([...(data.days ?? []), today])),
-    ...(key.startsWith("aws-")
-      ? { awsCurrent: nextStep({ done }, awsLessons) }
-      : { current: nextStep({ done }) }),
+    [currentKeys[track]]: nextStep({ done }, tracks[track].lessons),
   };
 }
 

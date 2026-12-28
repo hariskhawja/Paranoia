@@ -4,11 +4,30 @@ import { createCompiler } from "@live-codes/clang-wasm";
 import { lessons, modules } from "../src/course/index";
 import { newRound, roundItems, type GeneralRound } from "../src/quizRounds";
 import { testProgram } from "../src/course/model";
+import { mlPhases, mlLessons } from "../src/course/ml";
+import { completed, finish, nextStep } from "../src/progress";
 
 const compiler = await createCompiler("cpp", { std: "gnu++20" });
 
 test("stable unique lesson IDs", () => {
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
+});
+
+test("ML phase progression stops at quizzes and leaves other tracks untouched", () => {
+  const phase = mlPhases.find(({ id }) => id === "foundations")!;
+  assert.equal(phase.modules.length, 5);
+  const done = mlLessons.flatMap(({ id }) => [id + "/0", id + "/1"]);
+  assert.equal(completed({ done }, mlLessons), mlLessons.length * 2);
+  assert.equal(nextStep({ done }, mlLessons), undefined);
+  const [first, second] = mlLessons;
+  const progress = {
+    done: [first.id + "/0"],
+    current: "layout/1",
+    awsCurrent: "aws-ec2-lambda/1",
+  };
+  const patch = finish(progress, first.id + "/1");
+  assert.equal(patch.mlCurrent, second.id + "/0");
+  assert.ok(!("current" in patch) && !("awsCurrent" in patch));
 });
 
 test("every quiz question links to a taught section in its own lesson", () => {

@@ -6,6 +6,7 @@ import {
   Check,
   RotateCcw,
 } from "lucide-react";
+import { lessonPhase } from "./course/ml";
 import { pageRoute, tracks, type Track } from "./course/tracks";
 import { Scenario } from "./Scenario";
 import type { CourseLesson } from "./course/model";
@@ -16,7 +17,13 @@ import { LessonContent } from "./LessonContent";
 
 type Props = { lesson: CourseLesson; data: Progress; update: Update };
 
-function Quiz({ lesson, data, update }: Props) {
+function Quiz({
+  lesson,
+  data,
+  update,
+  returnTo,
+  next,
+}: Props & { returnTo: string; next?: string }) {
   const { id, quiz } = lesson;
   const answers = data.responses?.[id] ?? [];
   const [position, setIndex] = useState(answers.length);
@@ -69,10 +76,21 @@ function Quiz({ lesson, data, update }: Props) {
               <button
                 className="primary"
                 onClick={() => {
-                  location.hash = id + "/2";
+                  location.hash =
+                    "drill" in lesson || "scenario" in lesson
+                      ? id + "/2"
+                      : next
+                        ? next + "/0"
+                        : returnTo;
                 }}
               >
-                {"scenario" in lesson ? "Start scenario" : "Start coding drill"}{" "}
+                {"scenario" in lesson
+                  ? "Start scenario"
+                  : "drill" in lesson
+                    ? "Start coding drill"
+                    : next
+                      ? "Next lesson"
+                      : "Back to phase"}{" "}
                 <ArrowRight size={17} />
               </button>
             ) : (
@@ -107,13 +125,18 @@ export function Study({
       bookmarks: saved ? bookmarks.filter((b) => b !== id) : [...bookmarks, id],
     });
   }
-  const next = lessons[lessons.findIndex((item) => item.id === id) + 1];
+  const phase = lessonPhase(id);
+  const sequence = phase
+    ? phase.modules.flatMap((module) => module.lessons)
+    : lessons;
+  const next = sequence[sequence.findIndex((item) => item.id === id) + 1];
+  const returnTo = phase ? "ml/" + phase.id : pageRoute(track, "path");
   return (
     <article>
       <div className="split">
-        <a className="subtle" href={"#" + pageRoute(track, "path")}>
+        <a className="subtle" href={"#" + returnTo}>
           <ArrowLeft size={16} />
-          Learning path
+          {phase?.name ?? "Learning path"}
         </a>
         <button
           className={"icon " + (saved ? "saved" : "")}
@@ -152,12 +175,12 @@ export function Study({
           </button>
         </div>
       ) : stage === 1 ? (
-        <Quiz {...{ lesson, data, update }} />
+        <Quiz {...{ lesson, data, update, returnTo }} next={next?.id} />
       ) : "scenario" in lesson ? (
         <Scenario {...{ lesson, data, update }} next={next?.id} />
-      ) : (
+      ) : "drill" in lesson ? (
         <Drill {...{ lesson, data, update }} next={next?.id} />
-      )}
+      ) : null}
     </article>
   );
 }
